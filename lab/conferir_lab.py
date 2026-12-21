@@ -308,16 +308,25 @@ def auto_incluidas(lab):
     return out
 
 
+def criada_em(pasta):
+    """Quando o link foi colado. 20/12: jobs.start do motor NÃO é isso (é o início do trecho do Short, em
+    segundos da música), por isso links novos eram tratados como "anteriores ao fluxo automático".
+    Usa o arquivo mais antigo que a ingestão grava na pasta."""
+    tempos = []
+    for n in ("metadados_origem.json", "ficha.csv", "original.mp3"):
+        q = os.path.join(pasta, n)
+        if os.path.exists(q):
+            tempos.append(os.path.getmtime(q))
+    if not tempos:
+        try:
+            tempos.append(os.stat(pasta).st_birthtime)
+        except (AttributeError, OSError):
+            tempos.append(os.path.getmtime(pasta) if os.path.exists(pasta) else 0.0)
+    return min(tempos)
+
+
 def job_inicio(pasta, job):
-    import sqlite3
-    lab_dados = os.path.dirname(os.path.dirname(os.path.abspath(pasta)))
-    try:
-        c = sqlite3.connect("file:%s?mode=ro" % os.path.join(lab_dados, "fila.sqlite3"), uri=True, timeout=10)
-        r = c.execute("SELECT start FROM jobs WHERE id=?", (job,)).fetchone()
-        c.close()
-        return float(r[0] or 0) if r else 0.0
-    except Exception:
-        return 0.0
+    return criada_em(pasta)
 
 
 def liberar_no_motor(pasta, job):
@@ -352,6 +361,9 @@ def envio_automatico(pasta, job, out):
     if not os.path.exists(marca):
         return "desligado"
     desde = float(open(marca).read().strip() or 0)
+    nr = os.path.join(lab, ".nao_retomar")   # ex.: Killing In The Name (direitos duvidosos): nunca sobe sozinha
+    if os.path.exists(nr) and (job in set(open(nr).read().split()) or os.path.basename(os.path.abspath(pasta)) in set(open(nr).read().split())):
+        return "fora do fluxo automático (.nao_retomar)"
     incluidas = auto_incluidas(lab)   # produções antigas que o o titular do canal mandou recuperar e subir
     ini = job_inicio(pasta, job)
     if ini < desde and job not in incluidas:

@@ -1,17 +1,17 @@
 {
-  "versao": "3.1.10",
+  "versao": "3.1.11",
   "arquivos": {
     "auto_incluir.txt": "cff3f97f7bab381a47af6d5ecf23b69af020d997f1243b149d14d5b388445f08",
     "auto_sync.py": "19f130d355ccff0762e9b49a2e730c840e10e53b0652cf6e432d92f51dabc916",
-    "conferir_lab.py": "cc4663792613def76c2d86814c04fdc317af9550a03073d96171b2e62de7c938",
-    "padrao_lab.py": "da3f542162ca8c29fbb614aafc35d0d4f42c31addb4bc1e61ea02cb18070db50",
+    "conferir_lab.py": "4c32bd5de2fcaa748dcdf15c571c47160daf466e6fa7bf64a5881e1ef4423b41",
+    "padrao_lab.py": "682c657a24a4687e555285a08e8ca5f0724e96ed38161b6b6a17682e78f80f1f",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
     "rino_comum.py": "a727b05c563cd9979f80173e94072b374e6865f07783d95fe58058ad8b1e3fb4",
-    "testes_estavel.py": "e7d0cf3ede61c95145592e170d744bbe2d148d3760ece36b1223fcc888a9793b",
+    "testes_estavel.py": "23427c542290945f2bcedd90a49398f9860d688fe53921bab22ca3044a74e017",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
     "validar_sync_asr.py": "c73b1a4c051e6902aa3ee8221c488a4ea07b33f7067515620ca673fbf8e00cae",
     "vigia.py": "160ee4bab5d02c240c1c3347106284a43c23c0f71d14fbf418b5961b246de2c7"
   },
   "depois": [],
-  "notas": "3.1.10: vigia v5.5 corrige fichas mal identificadas a cada ciclo e retoma produções paradas nas artes por falta de título/artista."
+  "notas": "3.1.11: links novos entram no fluxo automático pela data da pasta (jobs.start era o trecho do Short); .nao_retomar nunca sobe sozinha."
 }

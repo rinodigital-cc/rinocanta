@@ -601,6 +601,18 @@ class RecargaMotor(unittest.TestCase):
         self.assertEqual(v.recarregar_motor(kick=lambda: chamadas.append(1)), "sem mudança")
 
 
+class DataDoLink(unittest.TestCase):
+    """20/12: jobs.start é o trecho do Short (segundos), não a data do link."""
+    def test_usa_arquivos_da_pasta(self):
+        import conferir_lab as C
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, "ficha.csv"), "w").write("x")
+        open(os.path.join(d, "metadados_origem.json"), "w").write("{}")
+        os.utime(os.path.join(d, "metadados_origem.json"), (1000, 1000))
+        self.assertEqual(C.job_inicio(d, "qualquer"), 1000)
+        self.assertGreater(C.criada_em(tempfile.mkdtemp()), 1e9)
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)

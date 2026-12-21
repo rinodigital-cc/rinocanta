@@ -154,7 +154,11 @@ def novos_para_padrao(lab, min_idade=120):
     except Exception:
         return out
     for jid, folder, status, start in rows:
-        if not folder or (float(start or 0) < desde and jid not in incluidas) or status in ("queued", "running", "review", "paused"):
+        if not folder or status in ("queued", "running", "review", "paused"):
+            continue
+        # 20/12: jobs.start é o início do trecho do Short, não a data do link; usa a data da pasta.
+        import conferir_lab
+        if conferir_lab.criada_em(folder) < desde and jid not in incluidas:
             continue
         v, rel = os.path.join(folder, "video.mp4"), os.path.join(folder, "padrao_relatorio.json")
         if not os.path.exists(v) or not os.path.exists(os.path.join(folder, "letra.ass")):
