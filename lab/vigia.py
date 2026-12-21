@@ -15,6 +15,8 @@ A cada ciclo (3 min), em ordem, cada etapa com tempo-limite e registro:
   5. troca da versão antiga no YouTube só nas músicas liberadas pelo o titular do canal (substituir --auto);
   6. aviso no Mac (notificar);
   7. telemetria: <1ª faixa>/_auditoria/estado_lab.txt, estado_lab.json (tela "Ao vivo" do painel) e vigia_log.txt.
+v5.5: a cada ciclo corrige fichas mal identificadas ("Artista - Música (Ao Vivo)", artista vazio) pelo LRCLIB
+      com a duração do áudio, e retoma produções paradas nas artes por falta de título/artista.
 v5.4: código novo do motor (rino_comum, letras, piloto...) é carregado reiniciando o serviço do LAB
       só quando nenhuma produção ou tarefa está rodando (nunca corta render).
 v5.3: depois do ajuste fino, a autocorreção (auto_sync.py) troca sozinha a letra das reprovadas por sincronia;
@@ -26,11 +28,12 @@ Uma instância só (trava em .vigia.lock). Uso: python vigia.py --lab <LAB> [--u
 """
 import argparse, fcntl, glob, json, os, sqlite3, subprocess, sys, threading, time, traceback, urllib.request
 
-VERSAO = "vigia v5.4 estável 20/12/2026 (autocorreção da sincronia + atualização automática + recarga do motor)"
+VERSAO = "vigia v5.5 estável 20/12/2026 (autocorreção da sincronia + atualização automática + recarga do motor + identificação)"
 CICLO = 180
 ATUALIZACAO_URL = "https://raw.githubusercontent.com/rinodigital-cc/rinocanta/main/lab/"
 RETOMAVEIS = ("Não foi possível obter áudio", "Nenhuma letra compatível", "Download não gerou",
-              "Faltam título, artista", "Execução anterior interrompida")
+              "Faltam título, artista", "Execução anterior interrompida",
+              "título e artista precisam estar identificados", "variante ROCK ainda não confirmada")
 ESPERAS_MIN = (5, 20, 60, 180)
 
 
@@ -147,6 +150,19 @@ class Vigia:
         json.dump(atual, open(reg_p, "w"))
         self.log("[recarregar_motor] serviço do LAB reiniciado com o código novo (%s)" % ("respondendo" if ok else "SEM RESPOSTA"))
         return "reiniciado"
+
+    def identificar(self):
+        script = os.path.join(self.lab, "corrigir_identificacao.py")
+        if not os.path.exists(script):
+            return
+        ffp = os.path.join(self.lab, "bin", "ffprobe")
+        r = subprocess.run([self.py, script, "--lab", self.lab, "--ffprobe", ffp if os.path.exists(ffp) else "ffprobe"],
+                           cwd=self.lab, capture_output=True, text=True, timeout=900)
+        for l in (r.stdout or "").splitlines():
+            if l.startswith("CORRIGE"):
+                self.log("[identificar] " + l[:300])
+        if r.returncode:
+            self.log("[identificar] erro: " + (r.stderr or "")[-500:])
 
     def retomar(self):
         reg_p = os.path.join(self.lab, ".retomadas.json")
@@ -341,7 +357,7 @@ class Vigia:
             self.log("[telemetria] " + traceback.format_exc()[-800:])
         L, F = self.lab, self.ff
         for nome, fn in (("atualizar", self.atualizar), ("recarregar_motor", self.recarregar_motor),
-                         ("retomar", self.retomar), ("refazer", self.refazer)):
+                         ("identificar", self.identificar), ("retomar", self.retomar), ("refazer", self.refazer)):
             try:
                 fn()
             except Exception:

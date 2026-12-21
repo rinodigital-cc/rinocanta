@@ -288,7 +288,7 @@ class Vigia52(unittest.TestCase):
         self.assertEqual(st, "ok")
         self.assertEqual(vistos[0]["atual"]["nome"], "conferir")          # marcada ANTES de rodar
         self.assertIsNone(vistos[-1]["atual"]); self.assertEqual(vistos[-1]["ultimas"]["conferir"]["status"], "ok")
-        self.assertIn("v5.4", vistos[-1]["versao"])
+        self.assertIn("v5.5", vistos[-1]["versao"])
 
     def test_se_atualiza_entre_ciclos(self):
         src = open(os.path.join(AQUI, "vigia.py"), encoding="utf-8").read()

@@ -1,5 +1,5 @@
 {
-  "versao": "3.1.9",
+  "versao": "3.1.10",
   "arquivos": {
     "auto_incluir.txt": "cff3f97f7bab381a47af6d5ecf23b69af020d997f1243b149d14d5b388445f08",
     "auto_sync.py": "19f130d355ccff0762e9b49a2e730c840e10e53b0652cf6e432d92f51dabc916",
@@ -7,11 +7,11 @@
     "padrao_lab.py": "da3f542162ca8c29fbb614aafc35d0d4f42c31addb4bc1e61ea02cb18070db50",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
     "rino_comum.py": "a727b05c563cd9979f80173e94072b374e6865f07783d95fe58058ad8b1e3fb4",
-    "testes_estavel.py": "90df9b06a521a2532eeb60069ead2dfd1eb21319317a0166b47d768f40e134d5",
+    "testes_estavel.py": "e7d0cf3ede61c95145592e170d744bbe2d148d3760ece36b1223fcc888a9793b",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
     "validar_sync_asr.py": "c73b1a4c051e6902aa3ee8221c488a4ea07b33f7067515620ca673fbf8e00cae",
-    "vigia.py": "8556f59a0b8a3b12ec278c50b8a848c658205b80ceb36598646e208784260458"
+    "vigia.py": "160ee4bab5d02c240c1c3347106284a43c23c0f71d14fbf418b5961b246de2c7"
   },
   "depois": [],
-  "notas": "3.1.9: letra de versão ao vivo/título 'Artista - Música (Ao Vivo)' encontrada no LRCLIB; vigia v5.4 recarrega o motor sozinho quando nada está rodando."
+  "notas": "3.1.10: vigia v5.5 corrige fichas mal identificadas a cada ciclo e retoma produções paradas nas artes por falta de título/artista."
 }
