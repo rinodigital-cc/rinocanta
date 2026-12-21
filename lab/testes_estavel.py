@@ -547,6 +547,15 @@ class ArtesGenero(unittest.TestCase):
         self.assertEqual(res, "POP"); self.assertEqual(linha["genero"], "")
 
 
+class AutoIncluir(unittest.TestCase):
+    def test_lista_do_canal_de_atualizacao(self):
+        import conferir_lab as C
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, ".auto_incluir"), "w").write("a\nb\n")
+        open(os.path.join(d, "auto_incluir.txt"), "w").write("# comentario\nc\n")
+        self.assertEqual(C.auto_incluidas(d), {"a", "b", "c"})
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)

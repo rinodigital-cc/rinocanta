@@ -138,8 +138,7 @@ def job_ok_para_auto(lab, pasta, job):
     marca = os.path.join(lab, ".auto_desde")
     if not os.path.exists(marca):
         return False
-    incl = os.path.join(lab, ".auto_incluir")
-    incluidas = set(open(incl).read().split()) if os.path.exists(incl) else set()
+    incluidas = C.auto_incluidas(lab)
     return job in incluidas or C.job_inicio(pasta, job) >= float(open(marca).read().strip() or 0)
 
 

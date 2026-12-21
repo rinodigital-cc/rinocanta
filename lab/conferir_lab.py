@@ -298,6 +298,16 @@ def avisar_painel(job, ok, motivo):
         return "painel indisponível (%s)" % e
 
 
+def auto_incluidas(lab):
+    """Jobs incluídos no fluxo automático: .auto_incluir (instaladores) + auto_incluir.txt (canal de atualização)."""
+    out = set()
+    for n in (".auto_incluir", "auto_incluir.txt"):
+        p = os.path.join(lab, n)
+        if os.path.exists(p):
+            out |= set(x for x in open(p).read().split() if not x.startswith("#"))
+    return out
+
+
 def job_inicio(pasta, job):
     import sqlite3
     lab_dados = os.path.dirname(os.path.dirname(os.path.abspath(pasta)))
@@ -342,10 +352,10 @@ def envio_automatico(pasta, job, out):
     if not os.path.exists(marca):
         return "desligado"
     desde = float(open(marca).read().strip() or 0)
-    incl = os.path.join(lab, ".auto_incluir")   # produções antigas que o o titular do canal mandou recuperar e subir
-    incluidas = set(open(incl).read().split()) if os.path.exists(incl) else set()
-    if job_inicio(pasta, job) < desde and job not in incluidas:
-        return "música anterior ao fluxo automático (aprovação manual)"
+    incluidas = auto_incluidas(lab)   # produções antigas que o o titular do canal mandou recuperar e subir
+    ini = job_inicio(pasta, job)
+    if ini < desde and job not in incluidas:
+        return "música anterior ao fluxo automático (aprovação manual; início %d < %d)" % (ini, desde)
     if not out["ok"]:
         return "não enviado: conferência reprovou"
     if (out.get("sincronizacao_asr") or {}).get("status") != "aprovada":
