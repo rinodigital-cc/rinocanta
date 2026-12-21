@@ -15,6 +15,8 @@ A cada ciclo (3 min), em ordem, cada etapa com tempo-limite e registro:
   5. troca da versão antiga no YouTube só nas músicas liberadas pelo o titular do canal (substituir --auto);
   6. aviso no Mac (notificar);
   7. telemetria: <1ª faixa>/_auditoria/estado_lab.txt, estado_lab.json (tela "Ao vivo" do painel) e vigia_log.txt.
+v5.4: código novo do motor (rino_comum, letras, piloto...) é carregado reiniciando o serviço do LAB
+      só quando nenhuma produção ou tarefa está rodando (nunca corta render).
 v5.3: depois do ajuste fino, a autocorreção (auto_sync.py) troca sozinha a letra das reprovadas por sincronia;
       e o LAB se atualiza sozinho pelo GitHub (rinodigital-cc/rinocanta, pasta lab/; autorizado pelo o titular do canal em
       20/12 02:28 UTC): baixa, confere o sha256, guarda cópia, roda os testes e volta à versão anterior se falhar.
@@ -24,7 +26,7 @@ Uma instância só (trava em .vigia.lock). Uso: python vigia.py --lab <LAB> [--u
 """
 import argparse, fcntl, glob, json, os, sqlite3, subprocess, sys, threading, time, traceback, urllib.request
 
-VERSAO = "vigia v5.3 estável 20/12/2026 (autocorreção da sincronia + atualização automática)"
+VERSAO = "vigia v5.4 estável 20/12/2026 (autocorreção da sincronia + atualização automática + recarga do motor)"
 CICLO = 180
 ATUALIZACAO_URL = "https://raw.githubusercontent.com/rinodigital-cc/rinocanta/main/lab/"
 RETOMAVEIS = ("Não foi possível obter áudio", "Nenhuma letra compatível", "Download não gerou",
@@ -98,6 +100,53 @@ class Vigia:
         except Exception as e:
             self.log("[fila] ilegível: %r" % e)
             return []
+
+    MOTOR = ("rino_comum.py", "letras.py", "piloto.py", "reprocesso.py", "gestao.py", "artes.py", "ingestao.py")
+
+    def ocupado(self):
+        n = sum(1 for j in self.jobs() if j.get("status") == "running")
+        try:
+            c = sqlite3.connect("file:%s?mode=ro" % os.path.join(self.lab, "dados_piloto", "gestao.sqlite3"), uri=True, timeout=10)
+            n += c.execute("select count(*) from tarefas where status='rodando'").fetchone()[0]
+            c.close()
+        except Exception:
+            pass
+        return n
+
+    def recarregar_motor(self, kick=None):
+        """O serviço do LAB (painel + motor) guarda os módulos na memória: código novo só vale depois de
+        reiniciá-lo. Reinicia sozinho quando os arquivos do motor mudaram E nada está rodando."""
+        reg_p = os.path.join(self.lab, ".motor_carregado.json")
+        atual = {}
+        for n in self.MOTOR:
+            for c in glob.glob(os.path.join(self.lab, n)) + glob.glob(os.path.join(self.lab, "*", n)):
+                if "backup" not in c and ".venv" not in c and os.path.isfile(c):
+                    atual[os.path.relpath(c, self.lab)] = int(os.path.getmtime(c))
+        try:
+            antes = json.load(open(reg_p))
+        except Exception:
+            antes = {}   # 1ª vez: não se sabe o que o serviço carregou -> reinicia uma vez, quando nada rodar
+        if antes == atual:
+            return "sem mudança"
+        if self.ocupado():
+            self.log("[recarregar_motor] código do motor mudou; aguardando nada rodando para reiniciar")
+            return "aguardando"
+        kick = kick or (lambda: subprocess.run(["launchctl", "kickstart", "-k", "gui/%d/cc.rinocanta.lab.8768" % os.getuid()],
+                                               capture_output=True, timeout=60))
+        kick()
+        ok = False
+        for _ in range(45):
+            time.sleep(2)
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:8768/gestao/api/estado", timeout=10) as r:
+                    ok = r.status == 200
+                if ok:
+                    break
+            except Exception:
+                pass
+        json.dump(atual, open(reg_p, "w"))
+        self.log("[recarregar_motor] serviço do LAB reiniciado com o código novo (%s)" % ("respondendo" if ok else "SEM RESPOSTA"))
+        return "reiniciado"
 
     def retomar(self):
         reg_p = os.path.join(self.lab, ".retomadas.json")
@@ -291,7 +340,8 @@ class Vigia:
         except Exception:
             self.log("[telemetria] " + traceback.format_exc()[-800:])
         L, F = self.lab, self.ff
-        for nome, fn in (("atualizar", self.atualizar), ("retomar", self.retomar), ("refazer", self.refazer)):
+        for nome, fn in (("atualizar", self.atualizar), ("recarregar_motor", self.recarregar_motor),
+                         ("retomar", self.retomar), ("refazer", self.refazer)):
             try:
                 fn()
             except Exception:

@@ -288,7 +288,7 @@ class Vigia52(unittest.TestCase):
         self.assertEqual(st, "ok")
         self.assertEqual(vistos[0]["atual"]["nome"], "conferir")          # marcada ANTES de rodar
         self.assertIsNone(vistos[-1]["atual"]); self.assertEqual(vistos[-1]["ultimas"]["conferir"]["status"], "ok")
-        self.assertIn("v5.3", vistos[-1]["versao"])
+        self.assertIn("v5.4", vistos[-1]["versao"])
 
     def test_se_atualiza_entre_ciclos(self):
         src = open(os.path.join(AQUI, "vigia.py"), encoding="utf-8").read()
@@ -554,6 +554,51 @@ class AutoIncluir(unittest.TestCase):
         open(os.path.join(d, ".auto_incluir"), "w").write("a\nb\n")
         open(os.path.join(d, "auto_incluir.txt"), "w").write("# comentario\nc\n")
         self.assertEqual(C.auto_incluidas(d), {"a", "b", "c"})
+
+
+class AoVivo(unittest.TestCase):
+    """20/12: Chico Chico - Blues da Piedade (Ao Vivo) parou sem letra."""
+    def test_titulo_ao_vivo_e_artista_vazio(self):
+        import rino_comum as R, urllib.error
+        recs = [{"id": 1, "trackName": "Blues da Piedade (Ao Vivo)", "artistName": "Chico Chico", "duration": 271,
+                 "syncedLyrics": "[00:29.25] x"}]
+        def fetch(u):
+            if "/get?" in u:
+                raise urllib.error.HTTPError(u, 404, "Not Found", None, None)
+            return recs if ("Piedade" in u and "Chico" in u) else []
+        r, par, _ = R.buscar_lrclib("Chico Chico - Blues da Piedade (Ao Vivo)", "", 271, "", fetch=fetch)
+        self.assertEqual((r or {}).get("id"), 1)
+        self.assertEqual(par, ("Blues da Piedade", "Chico Chico"))
+        self.assertIsNone(R.buscar_lrclib("Blues da Piedade", "Cazuza", 271, "", fetch=fetch)[0])
+        self.assertIsNone(R.buscar_lrclib("Chico Chico - Blues da Piedade (Ao Vivo)", "", 200, "", fetch=fetch)[0])
+
+
+class RecargaMotor(unittest.TestCase):
+    def test_so_reinicia_quando_mudou_e_livre(self):
+        import vigia as V
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "dados_piloto"))
+        open(os.path.join(d, "rino_comum.py"), "w").write("x=1\n")
+        v = V.Vigia(d) if hasattr(V, "Vigia") else None
+        if v is None:
+            self.skipTest("classe do vigia com outro nome")
+        v.log = lambda m: None
+        v.jobs = lambda: []
+        chamadas = []
+        dormir = V.time.sleep
+        V.time.sleep = (lambda s: None)
+        self.addCleanup(setattr, V.time, "sleep", dormir)
+        self.assertEqual(v.recarregar_motor(kick=lambda: chamadas.append(1)), "reiniciado")   # 1ª vez
+        chamadas.clear()
+        self.assertEqual(v.recarregar_motor(kick=lambda: chamadas.append(1)), "sem mudança")
+        os.utime(os.path.join(d, "rino_comum.py"), (time.time() + 100, time.time() + 100))
+        v.jobs = lambda: [{"status": "running"}]
+        self.assertEqual(v.recarregar_motor(kick=lambda: chamadas.append(1)), "aguardando")
+        self.assertEqual(chamadas, [])
+        v.jobs = lambda: []
+        self.assertEqual(v.recarregar_motor(kick=lambda: chamadas.append(1)), "reiniciado")
+        self.assertEqual(chamadas, [1])
+        self.assertEqual(v.recarregar_motor(kick=lambda: chamadas.append(1)), "sem mudança")
 
 
 if __name__ == "__main__":
