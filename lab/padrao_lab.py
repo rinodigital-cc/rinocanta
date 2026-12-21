@@ -146,7 +146,7 @@ def novos_para_padrao(lab, min_idade=120):
     for n in (".auto_incluir", "auto_incluir.txt"):
         incl = os.path.join(lab, n)
         if os.path.exists(incl):
-            incluidas |= set(x for x in open(incl).read().split() if not x.startswith("#"))
+            incluidas |= set(w for l in open(incl).read().splitlines() for w in l.split("#")[0].split())
     try:
         c = sqlite3.connect("file:%s?mode=ro" % os.path.join(lab, "dados_piloto", "fila.sqlite3"), uri=True, timeout=10)
         rows = c.execute("SELECT id, folder, status, start FROM jobs").fetchall()

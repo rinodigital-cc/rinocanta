@@ -304,7 +304,7 @@ def auto_incluidas(lab):
     for n in (".auto_incluir", "auto_incluir.txt"):
         p = os.path.join(lab, n)
         if os.path.exists(p):
-            out |= set(x for x in open(p).read().split() if not x.startswith("#"))
+            out |= set(w for l in open(p).read().splitlines() for w in l.split("#")[0].split())
     return out
 
 

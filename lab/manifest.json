@@ -1,10 +1,10 @@
 {
-  "versao": "3.1.7",
+  "versao": "3.1.8",
   "arquivos": {
     "auto_incluir.txt": "cff3f97f7bab381a47af6d5ecf23b69af020d997f1243b149d14d5b388445f08",
     "auto_sync.py": "19f130d355ccff0762e9b49a2e730c840e10e53b0652cf6e432d92f51dabc916",
-    "conferir_lab.py": "e1eca28163ebe80a834757dd21481b178176454e173e34f26f9c04bd2eac91f0",
-    "padrao_lab.py": "51f27b5bb82e521982db684413bcbef45598cff600627aa1302394066eebc9f7",
+    "conferir_lab.py": "cc4663792613def76c2d86814c04fdc317af9550a03073d96171b2e62de7c938",
+    "padrao_lab.py": "da3f542162ca8c29fbb614aafc35d0d4f42c31addb4bc1e61ea02cb18070db50",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
     "testes_estavel.py": "a9489e5462d6c5919e76cc036b3d773abf38f197bed438502174a68b2f077393",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
@@ -12,5 +12,5 @@
     "vigia.py": "5a6d03d33bf1f51aebc5b39a23c372bd915d3db82d3f11a54bc71898245c6525"
   },
   "depois": [],
-  "notas": "3.1.7: auto_incluir.txt (lista do fluxo automático pelo canal) inclui The Hunger nova; motivo de 'anterior ao fluxo' mostra as datas."
+  "notas": "3.1.8: auto_incluir.txt aceita comentários; inclui The Hunger nova no fluxo automático."
 }
