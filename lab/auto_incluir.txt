@@ -1,3 +1,6 @@
 # Jobs incluídos no fluxo automático (sobem PRIVADOS depois da conferência total). Um id por linha.
 # The Hunger (The Distillers), áudio do álbum L2ESRxdJSiA, direitos registrados em 19/12.
 ecea8f095cc9432ab015c42fc4dfbc34
+# I Am A Cliché (MVsRlYsII6o) e Julia (XGJ0ROGNs3E): reconferidas com as regras de 20/12 (21/12).
+c66d6eaa2a6b4733abf754ded8ddbdfc
+40babc4ef5fd4a64bdfda931cb1c0027

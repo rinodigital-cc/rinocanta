@@ -15,6 +15,7 @@ A cada ciclo (3 min), em ordem, cada etapa com tempo-limite e registro:
   5. troca da versão antiga no YouTube só nas músicas liberadas pelo o titular do canal (substituir --auto);
   6. aviso no Mac (notificar);
   7. telemetria: <1ª faixa>/_auditoria/estado_lab.txt, estado_lab.json (tela "Ao vivo" do painel) e vigia_log.txt.
+v5.6: reconferir.txt (pelo canal de atualização): manda de volta para a conferência, uma vez, as pastas listadas.
 v5.5: a cada ciclo corrige fichas mal identificadas ("Artista - Música (Ao Vivo)", artista vazio) pelo LRCLIB
       com a duração do áudio, e retoma produções paradas nas artes por falta de título/artista.
 v5.4: código novo do motor (rino_comum, letras, piloto...) é carregado reiniciando o serviço do LAB
@@ -28,7 +29,7 @@ Uma instância só (trava em .vigia.lock). Uso: python vigia.py --lab <LAB> [--u
 """
 import argparse, fcntl, glob, json, os, sqlite3, subprocess, sys, threading, time, traceback, urllib.request
 
-VERSAO = "vigia v5.5 estável 20/12/2026 (autocorreção da sincronia + atualização automática + recarga do motor + identificação)"
+VERSAO = "vigia v5.6 estável 21/12/2026 (autocorreção da sincronia + atualização automática + recarga do motor + identificação + reconferência)"
 CICLO = 180
 ATUALIZACAO_URL = "https://raw.githubusercontent.com/rinodigital-cc/rinocanta/main/lab/"
 RETOMAVEIS = ("Não foi possível obter áudio", "Nenhuma letra compatível", "Download não gerou",
@@ -150,6 +151,27 @@ class Vigia:
         json.dump(atual, open(reg_p, "w"))
         self.log("[recarregar_motor] serviço do LAB reiniciado com o código novo (%s)" % ("respondendo" if ok else "SEM RESPOSTA"))
         return "reiniciado"
+
+    def reconferir(self):
+        """reconferir.txt: pastas (ou ids da fila) para conferir de novo com as regras atuais, uma vez cada."""
+        lista = os.path.join(self.lab, "reconferir.txt")
+        if not os.path.exists(lista):
+            return
+        feitos_p = os.path.join(self.lab, ".reconferidos.json")
+        feitos = json.load(open(feitos_p)) if os.path.exists(feitos_p) else {}
+        pedidos = [w for l in open(lista).read().splitlines() for w in l.split("#")[0].split()]
+        pastas = {os.path.basename(j.get("folder") or ""): j.get("folder") for j in self.jobs()}
+        ids = {j["id"]: j.get("folder") for j in self.jobs()}
+        for w in pedidos:
+            if w in feitos:
+                continue
+            pasta = pastas.get(w) or ids.get(w) or os.path.join(self.lab, "dados_piloto", "faixas", w)
+            cj = os.path.join(pasta or "", "conferencia.json")
+            if os.path.exists(cj):
+                os.replace(cj, cj + ".antes-reconferir-" + time.strftime("%Y%m%d-%H%M%S"))
+                self.log("[reconferir] %s volta para a conferência" % os.path.basename(pasta))
+            feitos[w] = agora()
+        json.dump(feitos, open(feitos_p, "w"), ensure_ascii=False)
 
     def identificar(self):
         script = os.path.join(self.lab, "corrigir_identificacao.py")
@@ -357,7 +379,8 @@ class Vigia:
             self.log("[telemetria] " + traceback.format_exc()[-800:])
         L, F = self.lab, self.ff
         for nome, fn in (("atualizar", self.atualizar), ("recarregar_motor", self.recarregar_motor),
-                         ("identificar", self.identificar), ("retomar", self.retomar), ("refazer", self.refazer)):
+                         ("identificar", self.identificar), ("reconferir", self.reconferir),
+                         ("retomar", self.retomar), ("refazer", self.refazer)):
             try:
                 fn()
             except Exception:

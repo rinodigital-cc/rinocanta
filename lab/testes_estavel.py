@@ -288,7 +288,7 @@ class Vigia52(unittest.TestCase):
         self.assertEqual(st, "ok")
         self.assertEqual(vistos[0]["atual"]["nome"], "conferir")          # marcada ANTES de rodar
         self.assertIsNone(vistos[-1]["atual"]); self.assertEqual(vistos[-1]["ultimas"]["conferir"]["status"], "ok")
-        self.assertIn("v5.5", vistos[-1]["versao"])
+        self.assertIn("v5.6", vistos[-1]["versao"])
 
     def test_se_atualiza_entre_ciclos(self):
         src = open(os.path.join(AQUI, "vigia.py"), encoding="utf-8").read()
@@ -611,6 +611,21 @@ class DataDoLink(unittest.TestCase):
         os.utime(os.path.join(d, "metadados_origem.json"), (1000, 1000))
         self.assertEqual(C.job_inicio(d, "qualquer"), 1000)
         self.assertGreater(C.criada_em(tempfile.mkdtemp()), 1e9)
+
+
+class Reconferir(unittest.TestCase):
+    def test_uma_vez_por_pasta(self):
+        import vigia as V
+        d = tempfile.mkdtemp()
+        f = os.path.join(d, "dados_piloto", "faixas", "ABC"); os.makedirs(f)
+        open(os.path.join(f, "conferencia.json"), "w").write("{}")
+        open(os.path.join(d, "reconferir.txt"), "w").write("# comentario\nABC\n")
+        v = V.Vigia(d); v.log = lambda m: None; v.jobs = lambda: [{"id": "j1", "folder": f}]
+        v.reconferir()
+        self.assertFalse(os.path.exists(os.path.join(f, "conferencia.json")))
+        open(os.path.join(f, "conferencia.json"), "w").write("{}")
+        v.reconferir()
+        self.assertTrue(os.path.exists(os.path.join(f, "conferencia.json")))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,4 @@
+# Pastas ou ids que voltam UMA vez para a conferência com as regras atuais (o vigia registra em .reconferidos.json).
+# 21/12: conferências antigas (19/12 e 17/12) feitas antes das 2 escutas combinadas.
+MVsRlYsII6o
+XGJ0ROGNs3E

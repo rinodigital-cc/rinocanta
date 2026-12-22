@@ -1,17 +1,18 @@
 {
-  "versao": "3.1.11",
+  "versao": "3.1.12",
   "arquivos": {
-    "auto_incluir.txt": "cff3f97f7bab381a47af6d5ecf23b69af020d997f1243b149d14d5b388445f08",
+    "auto_incluir.txt": "008313da956a2230890f8d2677139e9959e0c1ecfc6abdc98527498a29c6ab87",
     "auto_sync.py": "19f130d355ccff0762e9b49a2e730c840e10e53b0652cf6e432d92f51dabc916",
     "conferir_lab.py": "4c32bd5de2fcaa748dcdf15c571c47160daf466e6fa7bf64a5881e1ef4423b41",
     "padrao_lab.py": "682c657a24a4687e555285a08e8ca5f0724e96ed38161b6b6a17682e78f80f1f",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
+    "reconferir.txt": "b5ad18c5e2f5f60d0017c3dd939f52938cf1dd243fdd67a2aeb751d08c2c1860",
     "rino_comum.py": "a727b05c563cd9979f80173e94072b374e6865f07783d95fe58058ad8b1e3fb4",
-    "testes_estavel.py": "23427c542290945f2bcedd90a49398f9860d688fe53921bab22ca3044a74e017",
+    "testes_estavel.py": "d0b63fb27e8488b2d1809f0f0be8f54b3dfe70b328d3559b303a4b549fda8667",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
     "validar_sync_asr.py": "c73b1a4c051e6902aa3ee8221c488a4ea07b33f7067515620ca673fbf8e00cae",
-    "vigia.py": "160ee4bab5d02c240c1c3347106284a43c23c0f71d14fbf418b5961b246de2c7"
+    "vigia.py": "46714f5a1df237162d8cd8db5ef9cb85c6f48fb619565fb01a48a304196bc961"
   },
   "depois": [],
-  "notas": "3.1.11: links novos entram no fluxo automático pela data da pasta (jobs.start era o trecho do Short); .nao_retomar nunca sobe sozinha."
+  "notas": "3.1.12: vigia v5.6 com reconferir.txt; I Am A Cliché e Julia voltam para a conferência e entram no fluxo automático."
 }
