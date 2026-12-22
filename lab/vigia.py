@@ -191,6 +191,9 @@ class Vigia:
         reg = json.load(open(reg_p)) if os.path.exists(reg_p) else {}
         nao_p = os.path.join(self.lab, ".nao_retomar")
         nao = set(open(nao_p).read().split()) if os.path.exists(nao_p) else set()
+        lib_p = os.path.join(self.lab, "retomar_liberado.txt")   # liberadas pelo titular (canal de atualização)
+        if os.path.exists(lib_p):
+            nao -= set(w for l in open(lib_p).read().splitlines() for w in l.split("#")[0].split())
         for j in self.jobs():
             if j.get("status") != "paused" or not j.get("automatic"):
                 continue

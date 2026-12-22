@@ -298,6 +298,15 @@ def avisar_painel(job, ok, motivo):
         return "painel indisponível (%s)" % e
 
 
+def _lista(p):
+    return set(w for l in open(p).read().splitlines() for w in l.split("#")[0].split()) if os.path.exists(p) else set()
+
+
+def nao_retomar(lab):
+    """.nao_retomar (instaladores) menos retomar_liberado.txt (canal de atualização, quando o titular libera)."""
+    return _lista(os.path.join(lab, ".nao_retomar")) - _lista(os.path.join(lab, "retomar_liberado.txt"))
+
+
 def auto_incluidas(lab):
     """Jobs incluídos no fluxo automático: .auto_incluir (instaladores) + auto_incluir.txt (canal de atualização)."""
     out = set()
@@ -361,8 +370,8 @@ def envio_automatico(pasta, job, out):
     if not os.path.exists(marca):
         return "desligado"
     desde = float(open(marca).read().strip() or 0)
-    nr = os.path.join(lab, ".nao_retomar")   # ex.: Killing In The Name (direitos duvidosos): nunca sobe sozinha
-    if os.path.exists(nr) and (job in set(open(nr).read().split()) or os.path.basename(os.path.abspath(pasta)) in set(open(nr).read().split())):
+    bloq = nao_retomar(lab)   # ex.: música com direitos em dúvida: nunca sobe sozinha
+    if job in bloq or os.path.basename(os.path.abspath(pasta)) in bloq:
         return "fora do fluxo automático (.nao_retomar)"
     incluidas = auto_incluidas(lab)   # produções antigas que o o titular do canal mandou recuperar e subir
     ini = job_inicio(pasta, job)

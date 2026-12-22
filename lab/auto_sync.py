@@ -132,8 +132,7 @@ def testar(lrc, duracao, ouvidas, ons):
 
 # ------------------------------------------------------------------ painel
 def job_ok_para_auto(lab, pasta, job):
-    nr = os.path.join(lab, ".nao_retomar")
-    if os.path.exists(nr) and job in set(open(nr).read().split()):
+    if job in C.nao_retomar(lab) or os.path.basename(os.path.abspath(pasta)) in C.nao_retomar(lab):
         return False
     marca = os.path.join(lab, ".auto_desde")
     if not os.path.exists(marca):

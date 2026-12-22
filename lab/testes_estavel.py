@@ -628,6 +628,15 @@ class Reconferir(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(f, "conferencia.json")))
 
 
+class Liberadas(unittest.TestCase):
+    def test_liberado_sai_do_bloqueio(self):
+        import conferir_lab as C
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, ".nao_retomar"), "w").write("a\nb\n")
+        open(os.path.join(d, "retomar_liberado.txt"), "w").write("# titular liberou\nb\n")
+        self.assertEqual(C.nao_retomar(d), {"a"})
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)
