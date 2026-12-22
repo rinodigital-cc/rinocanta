@@ -210,6 +210,7 @@ def avaliar(linhas, palavras):
     out = {"versao": VERSAO, "linhas": len(linhas), "casadas": len(medidos), "palavras_casadas": len(pares),
            "achadas_longe": livres, "fracao_casada": round(len(medidos) / max(1, len(linhas)), 2), "limites": LIMITES}
     atraso = mediana(medidos)
+    out["atraso_bruto_s"] = None if atraso is None else round(atraso, 2)
     rel = [None if e is None or atraso is None else e - atraso for e in erros]
     out["por_linha"] = [{"inicio": round(st, 2), "erro": None if r is None else round(r, 2), "linha": txt[:60]}
                         for (st, txt, _), r in zip(linhas, rel)]

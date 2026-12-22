@@ -637,6 +637,26 @@ class Liberadas(unittest.TestCase):
         self.assertEqual(C.nao_retomar(d), {"a"})
 
 
+class PelaVoz(unittest.TestCase):
+    def test_reposiciona_linhas_atrasadas(self):
+        import auto_sync as A
+        versos = ["one two three four five", "six seven eight nine ten", "eleven twelve thirteen fourteen",
+                  "red green blue yellow black", "north south east west up", "cat dog bird fish horse",
+                  "apple banana cherry grape lemon", "monday tuesday wednesday thursday"]
+        lrc = "".join("[00:%05.2f] %s\n" % (10 + 6 * i, v) for i, v in enumerate(versos))
+        pal = []
+        for i, v in enumerate(versos):
+            t0 = 10 + 6 * i + (1.5 if i >= 3 else 0.0)   # da 4ª linha em diante a voz entra 1,5 s depois
+            ws = v.split()
+            for k, w in enumerate(ws):
+                pal.append((t0 + 0.4 * k, t0 + 0.4 * k + 0.3, w))
+        novo = A.pela_voz(lrc, 70, pal)
+        self.assertIsNotNone(novo)
+        ts = [float(x[4:9]) for x in novo.splitlines() if x.strip().endswith(tuple(v.split()[-1] for v in versos))]
+        self.assertAlmostEqual(ts[0], 10.0, delta=0.6)
+        self.assertAlmostEqual(ts[5], 10 + 30 + 1.5, delta=0.6)
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)

@@ -57,6 +57,50 @@ def deslocar_lrc(texto, d):
     return re.sub(r"\[(\d+):(\d+(?:\.\d+)?)\]", f, texto)
 
 
+def _med(v):
+    v = sorted(v)
+    return None if not v else (v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2)
+
+
+def pela_voz(lrc, duracao, palavras):
+    """21/12: reposiciona cada linha onde a voz foi ouvida (uma escuta). O resultado é testado com a OUTRA
+    escuta e com o início de voz (onset), nunca com a mesma escuta que o gerou."""
+    linhas = lrc_para_linhas(lrc, duracao)
+    if not linhas:
+        return None
+    a = V.avaliar(linhas, palavras)
+    atraso = a.get("atraso_bruto_s")
+    por = a.get("por_linha") or []
+    if atraso is None or len(por) != len(linhas):
+        return None
+    offs = [None if p["erro"] is None else p["erro"] + atraso for p in por]
+    medidos = [i for i, o in enumerate(offs) if o is not None]
+    if len(medidos) < 0.5 * len(offs):
+        return None
+    sm = []
+    for i in range(len(offs)):
+        viz = [offs[j] for j in medidos if j != i and abs(j - i) <= 3]
+        mv = _med(viz)
+        if offs[i] is not None and (mv is None or abs(offs[i] - mv) <= 1.5):
+            sm.append(offs[i])
+        else:
+            sm.append(mv)
+    for i in range(len(sm)):          # linhas sem medida: interpola entre vizinhas medidas
+        if sm[i] is None:
+            ant = next((sm[j] for j in range(i - 1, -1, -1) if sm[j] is not None), None)
+            pos = next((sm[j] for j in range(i + 1, len(sm)) if sm[j] is not None), None)
+            sm[i] = ant if pos is None else pos if ant is None else (ant + pos) / 2
+    out, ult = [], -1.0
+    for (st, txt, _), o in zip(linhas, sm):
+        t = max(0.0, st + (o or 0.0), ult + 0.3)
+        ult = t
+        out.append("[%02d:%05.2f] %s" % (int(t // 60), t - 60 * int(t // 60), txt))
+    fim = min(duracao - 0.1, ult + 4.0)
+    if fim > ult:
+        out.append("[%02d:%05.2f] " % (int(fim // 60), fim - 60 * int(fim // 60)))
+    return "\n".join(out) + "\n"
+
+
 def candidatos_lrclib(musica, artista, duracao, titulo_origem="", fetch=None):
     fetch = fetch or R._fetch_padrao
     achados, vistos = [], set()
@@ -181,13 +225,21 @@ def corrigir(lab, pasta, ffmpeg, simular=False, fetch=None):
         if d and abs(d) >= 0.25:
             cands.append({"origem": "letra atual deslocada %+.2f s" % d, "lrc": deslocar_lrc(atual, d)})
     cands += candidatos_lrclib(titulo, artista, duracao, meta.get("title", ""), fetch)
+    # 21/12: reposicionar pela voz. Gerado com uma escuta, julgado só pela outra (+ onset).
+    if len(ouvidas) >= 2:
+        for base_c in [c for c in cands if not c["origem"].startswith("letra atual deslocada")][:3]:
+            for k in range(2):
+                v = pela_voz(base_c["lrc"], duracao, ouvidas[k])
+                if v:
+                    cands.append({"origem": "%s reposicionada pela voz (escuta %d)" % (base_c["origem"], k + 1),
+                                  "lrc": v, "julgar": [ouvidas[1 - k]]})
     resultados = []
     for c in cands:
         try:
             lrc, _, _ = letras.convert(c["lrc"], duracao)
         except Exception as e:
             resultados.append({"origem": c["origem"], "erro": str(e)[:120]}); continue
-        r = testar(lrc, duracao, ouvidas, ons)
+        r = testar(lrc, duracao, c.get("julgar") or ouvidas, ons)
         r.update(origem=c["origem"], hash=h(lrc), lrc=lrc)
         resultados.append(r)
         est["testadas"][r["hash"]] = {k: r[k] for k in ("origem", "ok", "pontos", "fala", "inicio_das_linhas")}
