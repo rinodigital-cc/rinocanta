@@ -657,6 +657,20 @@ class PelaVoz(unittest.TestCase):
         self.assertAlmostEqual(ts[5], 10 + 30 + 1.5, delta=0.6)
 
 
+class RegrasNovas(unittest.TestCase):
+    def test_reanalisa_quem_foi_analisada_sem_pela_voz(self):
+        import auto_sync as A, tempfile, time
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, "letra.ass"), "w").write("x")
+        json.dump({"ok": False, "ajuste_tentado": True, "sincronizacao": {"ok": True},
+                   "sincronizacao_asr": {"status": "reprovada"}}, open(os.path.join(d, "conferencia.json"), "w"))
+        time.sleep(0.05)
+        json.dump({"trocas": 0, "testadas": {}}, open(os.path.join(d, "auto_sync.json"), "w"))
+        self.assertTrue(A.precisa(d))
+        json.dump({"trocas": 0, "testadas": {}, "regras": A.REGRAS}, open(os.path.join(d, "auto_sync.json"), "w"))
+        self.assertFalse(A.precisa(d))
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)

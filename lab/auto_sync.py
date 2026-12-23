@@ -193,6 +193,9 @@ def aplicar(job, lrc):
         return json.loads(r.read().decode("utf-8") or "{}")
 
 
+REGRAS = 2   # 2 = inclui candidatos reposicionados pela voz (3.1.14)
+
+
 def h(t):
     return hashlib.sha256(re.sub(r"\s+", " ", t or "").strip().encode()).hexdigest()[:16]
 
@@ -283,6 +286,7 @@ def corrigir(lab, pasta, ffmpeg, simular=False, fetch=None):
                 titulo, melhor["origem"], melhor["fala"].get("dentro_1_0s"), melhor["inicio_das_linhas"].get("dentro_0_3s"))
     est["resultado"] = msg
     if not simular:
+        est["regras"] = REGRAS
         json.dump(est, open(estado_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return msg
 
@@ -299,7 +303,12 @@ def precisa(pasta):
         return False
     est_p = os.path.join(pasta, "auto_sync.json")
     if os.path.exists(est_p):   # já analisada depois desta conferência: espera o resultado da troca
-        if os.path.getmtime(est_p) >= os.path.getmtime(cj):
+        try:
+            regras = json.load(open(est_p, encoding="utf-8")).get("regras", 1)
+        except Exception:
+            regras = 1
+        # 23/12: analisada com regras antigas (sem "pela voz") → analisa de novo uma vez
+        if regras >= REGRAS and os.path.getmtime(est_p) >= os.path.getmtime(cj):
             return False
     return bool(c.get("ajuste_tentado"))   # o ajuste fino (ajustar_sync) vem primeiro
 
