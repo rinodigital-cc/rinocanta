@@ -288,7 +288,7 @@ class Vigia52(unittest.TestCase):
         self.assertEqual(st, "ok")
         self.assertEqual(vistos[0]["atual"]["nome"], "conferir")          # marcada ANTES de rodar
         self.assertIsNone(vistos[-1]["atual"]); self.assertEqual(vistos[-1]["ultimas"]["conferir"]["status"], "ok")
-        self.assertIn("v5.6", vistos[-1]["versao"])
+        self.assertIn("v5.7", vistos[-1]["versao"])
 
     def test_se_atualiza_entre_ciclos(self):
         src = open(os.path.join(AQUI, "vigia.py"), encoding="utf-8").read()
@@ -669,6 +669,34 @@ class RegrasNovas(unittest.TestCase):
         self.assertTrue(A.precisa(d))
         json.dump({"trocas": 0, "testadas": {}, "regras": A.REGRAS}, open(os.path.join(d, "auto_sync.json"), "w"))
         self.assertFalse(A.precisa(d))
+
+
+class Alinhador(unittest.TestCase):
+    def test_letra_no_alfabeto_do_modelo(self):
+        import alinhador as A
+        self.assertEqual(A.norm("Fullgás!"), "fullgas")
+        self.assertEqual(A.norm("I'll"), "i'll")
+        self.assertEqual(A.norm("T.K.O"), "tko")
+
+    def test_le_inicio_da_primeira_palavra_do_ass(self):
+        import alinhador as A
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "letra.ass")
+        open(p, "w", encoding="utf-8").write(
+            "Dialogue: 0,0:00:10.00,0:00:14.00,K,,0,0,0,,{\\k50}{\\kf40}Want {\\kf30}more\n")
+        ls = A.linhas_ass(p)
+        self.assertEqual(len(ls), 1)
+        self.assertAlmostEqual(ls[0][0], 10.5, places=2)
+        self.assertEqual(ls[0][2], ["want", "more"])
+
+    def test_lista_e_registro(self):
+        import alinhador_lab as AL
+        lab = tempfile.mkdtemp()
+        os.makedirs(os.path.join(lab, "dados_piloto", "faixas", "abc"))
+        open(os.path.join(lab, "alinhar.txt"), "w").write("# comentario\nabc  # TKO\n")
+        self.assertEqual(AL.listados(lab), ["abc"])
+        self.assertTrue(AL.achar_pasta(lab, "abc").endswith("abc"))
+        self.assertIsNone(AL.achar_pasta(lab, "naoexiste"))
 
 
 if __name__ == "__main__":

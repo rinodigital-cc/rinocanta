@@ -1,0 +1,6 @@
+# Pastas ou ids que passam pelo alinhamento forçado da letra na voz (alinhador_lab.py), uma vez por letra.
+# 23/12: as 4 que o reconhecimento de fala reprova mesmo com 16 a 21 letras testadas.
+aqhntKPh2EY   # TKO
+SO_YJ3BVy1E   # Fullgás
+XGJ0ROGNs3E   # Julia
+def239d4203145108fce649166507c8d   # Killing In The Name (áudio oficial)

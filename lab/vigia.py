@@ -15,6 +15,7 @@ A cada ciclo (3 min), em ordem, cada etapa com tempo-limite e registro:
   5. troca da versão antiga no YouTube só nas músicas liberadas pelo o titular do canal (substituir --auto);
   6. aviso no Mac (notificar);
   7. telemetria: <1ª faixa>/_auditoria/estado_lab.txt, estado_lab.json (tela "Ao vivo" do painel) e vigia_log.txt.
+v5.7: etapa "alinhador" (alinhador_lab.py): alinhamento forçado da letra na voz para as pastas de alinhar.txt.
 v5.6: reconferir.txt (pelo canal de atualização): manda de volta para a conferência, uma vez, as pastas listadas.
 v5.5: a cada ciclo corrige fichas mal identificadas ("Artista - Música (Ao Vivo)", artista vazio) pelo LRCLIB
       com a duração do áudio, e retoma produções paradas nas artes por falta de título/artista.
@@ -29,7 +30,7 @@ Uma instância só (trava em .vigia.lock). Uso: python vigia.py --lab <LAB> [--u
 """
 import argparse, fcntl, glob, json, os, sqlite3, subprocess, sys, threading, time, traceback, urllib.request
 
-VERSAO = "vigia v5.6 estável 21/12/2026 (autocorreção da sincronia + atualização automática + recarga do motor + identificação + reconferência)"
+VERSAO = "vigia v5.7 estável 23/12/2026 (alinhador forçado + autocorreção da sincronia + atualização automática + recarga do motor + identificação + reconferência)"
 CICLO = 180
 ATUALIZACAO_URL = "https://raw.githubusercontent.com/rinodigital-cc/rinocanta/main/lab/"
 RETOMAVEIS = ("Não foi possível obter áudio", "Nenhuma letra compatível", "Download não gerou",
@@ -392,6 +393,8 @@ class Vigia:
         self.etapa("conferir", [self.py, os.path.join(L, "conferir_lab.py"), "--lab", L, "--ffmpeg", F,
                                 "--novos-desde", self.desde], 4 * 3600)
         self.etapa("ajustar_sync", [self.py, os.path.join(L, "ajustar_sync.py"), "--lab", L, "--ffmpeg", F, "--auto"], 3 * 3600)
+        if os.path.exists(os.path.join(L, "alinhador_lab.py")):
+            self.etapa("alinhador", [self.py, os.path.join(L, "alinhador_lab.py"), "--lab", L, "--ffmpeg", F], 2 * 3600)
         if os.path.exists(os.path.join(L, "auto_sync.py")):
             self.etapa("auto_sync", [self.py, os.path.join(L, "auto_sync.py"), "--lab", L, "--ffmpeg", F], 2 * 3600)
         self.etapa("substituir", [self.pubpy, os.path.join(L, "substituir.py"), "--lab", L, "--auto"], 1800)
