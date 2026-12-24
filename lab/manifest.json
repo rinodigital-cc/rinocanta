@@ -1,5 +1,5 @@
 {
-  "versao": "3.1.17",
+  "versao": "3.1.18",
   "arquivos": {
     "auto_incluir.txt": "223a1c032818d3cfa8c38858e24fe71d4c31d761efe6ad2ee16662a832938d59",
     "auto_sync.py": "5e684e1aced43d09fdf12b1072cb826c25b0980ae51fb3d131c9418d84341cdb",
@@ -13,12 +13,12 @@
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
     "validar_sync_asr.py": "4e04a6b70badb8e25990582db9af1b13d972ad078fd17471a0fdf9d709af8c8d",
     "vigia.py": "1090e894a81ec4ec30d7c73e04e82cca4ba6b70fd84ea6659ed06ad143933ea2",
-    "alinhador.py": "c91d1341e4077f7375a2d63b915cbd33e447bfea093f9ed5ea6ed5b9c54d36a6",
+    "alinhador.py": "8f0c3a73f5453240cc07bf3d42216a5dc3730373a74dc2c1129880b5f40dd805",
     "alinhador_lab.py": "a7504574e6d0eb69be43078aacca1bc338c518bf4c54c64c12a4838902276ae8",
     "alinhar.txt": "6528f57680c6e06a093ae94a4b57212a4db3d501c3b6126f94f0683a00e74188",
     "corrigir_identificacao.py": "0d8ecf6f79301dbded258a8137f4eb1772c28d3f7cc9fd49b2ad7349f6153a61",
     "fichas.txt": "68c47f812c9bdc2a4ec2c434e01f87607406f79ffde2ee3a2e8129b1141e58cb"
   },
   "depois": [],
-  "notas": "3.1.17: fichas.txt (identificação conferida à mão): Bruise Violet / Babes In Toyland."
+  "notas": "3.1.18: alinhador usa a voz separada pelo motor (voice.npy), bem mais limpa que original - instrumental."
 }

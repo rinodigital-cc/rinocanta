@@ -18,7 +18,7 @@ import argparse, json, os, re, subprocess, sys, time, unicodedata
 
 SR = 16000
 TRECHO_S, MARGEM_S = 15.0, 2.0
-VERSAO = "alinhador v1 MMS_FA 23/12/2026"
+VERSAO = "alinhador v2 MMS_FA 24/12/2026 (voz separada)"
 
 
 def t2s(s):
@@ -80,6 +80,21 @@ def voz(pasta, ffmpeg):
     g = float(np.dot(a[::7], b[::7]) / max(1e-9, np.dot(b[::7], b[::7])))
     v = (a - g * b).astype(np.float32)
     return v / (float(np.max(np.abs(v))) or 1.0) * 0.9
+
+
+def voz_separada(pasta):
+    """24/12: a voz que o próprio motor separou (voice.npy, 44,1 kHz, 2 canais) é muito mais limpa que
+    original − instrumental (que deixa resto de bateria e guitarra). Devolve mono 16 kHz ou None."""
+    p = os.path.join(pasta, "voice.npy")
+    if not os.path.exists(p):
+        return None
+    import numpy as np, torch, torchaudio.functional as F
+    v = np.load(p, mmap_mode="r")
+    if v.ndim == 2:
+        v = v.mean(axis=0 if v.shape[0] <= 2 else 1)
+    t = F.resample(torch.from_numpy(np.ascontiguousarray(v, dtype=np.float32)), 44100, SR)
+    t = t / (t.abs().max() or 1.0) * 0.9
+    return t.numpy()
 
 
 def emissoes(modelo, onda):
@@ -177,16 +192,19 @@ def main():
     bundle = torchaudio.pipelines.MMS_FA
     modelo = bundle.get_model(with_star=True)
     dic = bundle.get_dict(star="*")
-    onda = voz(a.pasta, a.ffmpeg)
+    onda = voz_separada(a.pasta)
+    fonte = "voice.npy"
+    if onda is None:
+        onda, fonte = voz(a.pasta, a.ffmpeg), "original - instrumental"
     palavras, spq = alinhar(linhas, onda, modelo, dic)
     res, resumo = resumir(linhas, palavras)
-    out = {"versao": VERSAO, "ass": a.ass, "segundos": round(time.time() - t0, 1), "seg_por_quadro": spq,
+    out = {"versao": VERSAO, "ass": a.ass, "voz": fonte, "segundos": round(time.time() - t0, 1), "seg_por_quadro": spq,
            "resumo": resumo, "linhas": res,
            "palavras": [[x[2], x[3], linhas[x[0]][2][x[1]], x[4]] for x in palavras],
            "feito_em": time.strftime("%Y-%m-%dT%H:%M:%S")}
     json.dump(out, open(os.path.join(a.pasta, "alinhamento.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print("%s: %d linhas, mediana %.2f s, %d%% a até 0,3 s, %d%% a até 1 s, confiança %.2f (%.0f s)" % (
-        os.path.basename(a.pasta), resumo["linhas"], resumo["mediana_s"] or -1, resumo["ate_0_3s"] * 100,
+    print("%s [%s]: %d linhas, mediana %.2f s, %d%% a até 0,3 s, %d%% a até 1 s, confiança %.2f (%.0f s)" % (
+        os.path.basename(a.pasta), fonte, resumo["linhas"], resumo["mediana_s"] or -1, resumo["ate_0_3s"] * 100,
         resumo["ate_1_0s"] * 100, resumo["confianca_media"], out["segundos"]))
 
 
