@@ -3,3 +3,9 @@
 MVsRlYsII6o
 XGJ0ROGNs3E
 pAedT-R1b9g
+# 24/12: conferência de novo com a voz separada pelo motor (voice.npy) no reconhecimento de fala.
+d7e760214b7d42e8911a420f319fadf7   # TKO
+47b94b6634594411ae09e0044a990461   # Fullgás
+40babc4ef5fd4a64bdfda931cb1c0027   # Julia
+def239d4203145108fce649166507c8d   # Killing In The Name
+ef2e7d6c7cd1449eb9fb587901edb8d9   # Bruise Violet

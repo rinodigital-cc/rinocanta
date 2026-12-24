@@ -714,6 +714,18 @@ class FichasManuais(unittest.TestCase):
         self.assertEqual((row["musica"], row["artista"]), ("Bruise Violet", "Babes In Toyland"))
 
 
+class VozSeparada(unittest.TestCase):
+    def test_reconhecimento_usa_voice_npy(self):
+        import numpy as np
+        d = tempfile.mkdtemp()
+        t = np.arange(44100) / 44100.0
+        np.save(os.path.join(d, "voice.npy"), np.asfortranarray(np.stack([np.sin(2 * np.pi * 440 * t)] * 2).astype(np.float32)))
+        y = V.voz_separada(d)
+        self.assertEqual(len(y), 16000)
+        self.assertAlmostEqual(float(np.abs(np.fft.rfft(y)).argmax()), 440.0, delta=2)
+        self.assertIsNone(V.voz_separada(tempfile.mkdtemp()))
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)

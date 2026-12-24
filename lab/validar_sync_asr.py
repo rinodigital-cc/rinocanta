@@ -43,7 +43,7 @@ import rino_comum  # noqa: E402
 SR = 16000
 LIMITES = {"cobertura_min": 0.60, "atraso_whisper_max": 1.0, "ate10": 0.80, "max_seguidas_fora": 2,
            "janela_s": 6.0, "semelhanca": 0.8, "erro_grosso_s": 3.0, "busca_margem": 2, "busca_frac": 0.7}
-VERSAO = "v3-alinhamento-busca-livre"
+VERSAO = "v3.1-voz-separada"
 
 
 def t2s(s):
@@ -303,8 +303,32 @@ def audio(ffmpeg, caminho):
     return np.frombuffer(raw, dtype=np.float32)
 
 
+def voz_separada(pasta):
+    """24/12: voz que o motor separou (voice.npy, 44,1 kHz). original − instrumental deixa resto de bateria e
+    guitarra e o Whisper entendia pouco (TKO, Fullgás, Julia, Killing, Bruise Violet). Mono 16 kHz ou None."""
+    import numpy as np
+    p = os.path.join(pasta, "voice.npy")
+    if not os.path.exists(p):
+        return None
+    try:
+        v = np.load(p, mmap_mode="r")
+        if v.ndim == 2:
+            v = v.mean(axis=0 if v.shape[0] <= 2 else 1)
+        v = np.ascontiguousarray(v, dtype=np.float32)
+        n_out = int(len(v) * SR / 44100)
+        X = np.fft.rfft(v)
+        y = np.fft.irfft(X[: n_out // 2 + 1], n_out).astype(np.float32) * (n_out / len(v))
+        pico = float(np.max(np.abs(y))) or 1.0
+        return y / pico * 0.9
+    except Exception:
+        return None
+
+
 def voz(pasta, ffmpeg):
     import numpy as np
+    sep = voz_separada(pasta)
+    if sep is not None:
+        return sep
     a = audio(ffmpeg, os.path.join(pasta, "original.mp3"))
     b = audio(ffmpeg, os.path.join(pasta, "instrumental.wav"))
     n = min(len(a), len(b))

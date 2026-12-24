@@ -1,17 +1,17 @@
 {
-  "versao": "3.1.18",
+  "versao": "3.1.19",
   "arquivos": {
-    "auto_incluir.txt": "223a1c032818d3cfa8c38858e24fe71d4c31d761efe6ad2ee16662a832938d59",
+    "auto_incluir.txt": "3622fc7978895144c6d584f7b8306dbeaac7df7f0f4868fa8f3970303d931fab",
     "auto_sync.py": "5e684e1aced43d09fdf12b1072cb826c25b0980ae51fb3d131c9418d84341cdb",
     "conferir_lab.py": "d2454c1ec2d23fb4bcfaab041c115a073d215a46d61373de56432c7420c6f1df",
     "padrao_lab.py": "682c657a24a4687e555285a08e8ca5f0724e96ed38161b6b6a17682e78f80f1f",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
-    "reconferir.txt": "ddda607bf7d6d6b65e4953f9d055d8ef8436de303059c61bafeeb0b0f8b4ec21",
+    "reconferir.txt": "5d7215a05ce5c2c13479de3fa8af25ef0b322024ac4f456ad22c480ee0817af0",
     "retomar_liberado.txt": "65b7efecddce980b83a9a9a2121de190810cf29e9b35f0396ce5a04c36d9aeb1",
     "rino_comum.py": "a727b05c563cd9979f80173e94072b374e6865f07783d95fe58058ad8b1e3fb4",
-    "testes_estavel.py": "6bbcc18ba22040d315d4724272a48782cc710d47da9c45baaf13030cef5fe556",
+    "testes_estavel.py": "6885e48e11d98909273c7d34235836f4c2b8270819af381633da32623aaaaae7",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
-    "validar_sync_asr.py": "4e04a6b70badb8e25990582db9af1b13d972ad078fd17471a0fdf9d709af8c8d",
+    "validar_sync_asr.py": "dada90fda239837ec293d5517770f1409956bd1843d22e9f280a24f44c7f7d7b",
     "vigia.py": "1090e894a81ec4ec30d7c73e04e82cca4ba6b70fd84ea6659ed06ad143933ea2",
     "alinhador.py": "8f0c3a73f5453240cc07bf3d42216a5dc3730373a74dc2c1129880b5f40dd805",
     "alinhador_lab.py": "a7504574e6d0eb69be43078aacca1bc338c518bf4c54c64c12a4838902276ae8",
@@ -20,5 +20,5 @@
     "fichas.txt": "68c47f812c9bdc2a4ec2c434e01f87607406f79ffde2ee3a2e8129b1141e58cb"
   },
   "depois": [],
-  "notas": "3.1.18: alinhador usa a voz separada pelo motor (voice.npy), bem mais limpa que original - instrumental."
+  "notas": "3.1.19: reconhecimento de fala e alinhador usam a voz separada pelo motor (voice.npy); TKO, Fullgás, Julia, Killing e Bruise Violet voltam para a conferência."
 }
