@@ -28,7 +28,7 @@ v5.2: marca a etapa que está rodando (com horário de início) antes de começa
 entre ciclos quando vigia.py é trocado (sai e o launchd liga a versão nova), sem interromper etapa nenhuma.
 Uma instância só (trava em .vigia.lock). Uso: python vigia.py --lab <LAB> [--uma-vez]
 """
-import argparse, fcntl, glob, json, os, sqlite3, subprocess, sys, threading, time, traceback, urllib.request
+import argparse, fcntl, glob, json, os, shutil, sqlite3, subprocess, sys, threading, time, traceback, urllib.request
 
 VERSAO = "vigia v5.7 estável 23/12/2026 (alinhador forçado + autocorreção da sincronia + atualização automática + recarga do motor + identificação + reconferência)"
 CICLO = 180
@@ -310,6 +310,20 @@ class Vigia:
         json.dump(reg, open(reg_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         self.log("[atualizar] versão %s instalada e testada: %s" % (ver, man.get("notas", "")))
 
+    def copiar_fontes(self):
+        """24/12: cópia do código do motor V3.1 em <1ª faixa>/_auditoria/fonte/ (o painel só serve arquivos das
+        faixas), para diagnosticar falhas do motor sem pedir nada ao titular."""
+        d = self.pasta_auditoria()
+        if not d:
+            return
+        dst = os.path.join(d, "fonte")
+        os.makedirs(dst, exist_ok=True)
+        for p in glob.glob(os.path.join(self.lab, "motor_v31", "**", "*.py"), recursive=True)[:80]:
+            rel = os.path.relpath(p, self.lab).replace(os.sep, "__")
+            alvo = os.path.join(dst, rel + ".txt")
+            if not os.path.exists(alvo) or os.path.getmtime(alvo) < os.path.getmtime(p):
+                shutil.copy2(p, alvo)
+
     def pasta_auditoria(self):
         fx = sorted(glob.glob(os.path.join(self.lab, "dados_piloto", "faixas", "*", "")))
         if not fx:
@@ -384,7 +398,7 @@ class Vigia:
         L, F = self.lab, self.ff
         for nome, fn in (("atualizar", self.atualizar), ("recarregar_motor", self.recarregar_motor),
                          ("identificar", self.identificar), ("reconferir", self.reconferir),
-                         ("retomar", self.retomar), ("refazer", self.refazer)):
+                         ("retomar", self.retomar), ("refazer", self.refazer), ("copiar_fontes", self.copiar_fontes)):
             try:
                 fn()
             except Exception:
