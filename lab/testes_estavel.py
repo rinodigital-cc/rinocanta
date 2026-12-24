@@ -7,6 +7,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import rino_comum as C  # noqa: E402
 import letras  # noqa: E402
+AQUI_T = os.path.dirname(os.path.abspath(__file__))
 import validar_sync_asr as V  # noqa: E402
 
 LRC = "[00:10.00] primeira linha da musica\n[00:15.50] segunda linha da musica\n[00:21.00] terceira linha\n"
@@ -697,6 +698,20 @@ class Alinhador(unittest.TestCase):
         self.assertEqual(AL.listados(lab), ["abc"])
         self.assertTrue(AL.achar_pasta(lab, "abc").endswith("abc"))
         self.assertIsNone(AL.achar_pasta(lab, "naoexiste"))
+
+
+class FichasManuais(unittest.TestCase):
+    def test_aplica_ficha_conferida(self):
+        lab = tempfile.mkdtemp()
+        pasta = os.path.join(lab, "dados_piloto", "faixas", "xyz")
+        os.makedirs(pasta)
+        open(os.path.join(pasta, "ficha.csv"), "w", encoding="utf-8").write("musica,artista,pendencias\nBabes In Toyland - Bruise Violet (Video),,\n")
+        open(os.path.join(lab, "fichas.txt"), "w", encoding="utf-8").write("# x\nxyz | Bruise Violet | Babes In Toyland\n")
+        r = subprocess.run([sys.executable, os.path.join(AQUI_T, "corrigir_identificacao.py"), "--lab", lab],
+                           capture_output=True, text=True, timeout=120)
+        self.assertIn("CORRIGE xyz", r.stdout + r.stderr)
+        _, row = letras.ler_ficha(pasta)
+        self.assertEqual((row["musica"], row["artista"]), ("Bruise Violet", "Babes In Toyland"))
 
 
 if __name__ == "__main__":
