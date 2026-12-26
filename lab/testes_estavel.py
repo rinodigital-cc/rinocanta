@@ -750,6 +750,44 @@ class EscutaForte(unittest.TestCase):
         self.assertIsNone(CL.escuta_forte(lab, os.path.join(lab, "dados_piloto", "faixas", "xyz")))
 
 
+class ConferenciaV32(unittest.TestCase):
+    """3.1.24: palavras inventadas pelo Whisper, refrão repetido e 20 testes de sabotagem."""
+    def test_tira_rajada_e_repeticao(self):
+        p = [(10.0, 10.3, " some"), (11.0, 11.2, " CURRENCY"), (12.0, 12.2, " CURRENCY"), (13.0, 13.1, " CURRENCY")]
+        p += [(20.0, 20.0, w) for w in ("fuck", "you", "I", "won't", "do")] + [(21.0, 21.3, " ok")]
+        limpo, n = V.limpar_alucinacoes(p)
+        self.assertEqual([w.strip() for _, _, w in limpo], ["some", "ok"]); self.assertEqual(n, 8)
+
+    def test_busca_livre_nao_junta_frase_de_longe(self):
+        linhas = [(100.0, "fuck you i wont do", [("fuck", 100.0), ("you", 100.3), ("i", 100.6), ("wont", 100.9), ("do", 101.2)])]
+        A = [("now", 40.0), ("you", 40.3), ("fuck", 99.0), ("you", 99.3), ("i", 99.6), ("wont", 99.9), ("do", 100.2)]
+        self.assertIsNone(V._busca_livre(linhas, 0, A[:2] + [("x", 99.0)] + A[3:]))
+
+    def test_refrao_repetido_nao_desloca(self):
+        ls, pal = [], []
+        for i in range(28):   # versos diferentes, refrão de 12 linhas iguais (a cada 2,6 s), versos diferentes
+            t = 10 + 2.6 * i
+            if 8 <= i < 20:
+                ws = ["now", "you", "do", "what", "they", "told", "ya"] + (["under", "control"] if i % 2 else [])
+                ouv = ws[:7]   # o Whisper não ouve o "under control"
+            else:
+                ws = ouv = ["verso%d" % i, "cantando%d" % i, "palavra%d" % i, "final%d" % i]
+            ls.append((t, " ".join(ws), [(w, t + 0.25 * k) for k, w in enumerate(ws)]))
+            pal += [(t + 0.25 * k + 0.1, t + 0.25 * k + 0.3, " " + w) for k, w in enumerate(ouv)]
+        r = V.avaliar_com_bateria(ls, pal)
+        self.assertEqual(r["status"], "aprovada", r.get("fora")); self.assertEqual(r["bateria"]["acertos"], 20)
+
+    def test_metade_deslocada_reprova(self):
+        ls, pal = [], []
+        for i in range(14):
+            t = 12 + 6.0 * i
+            ws = ["palavra%d" % i, "cantando%d" % i, "verso%d" % i, "final%d" % i]
+            d = 1.2 if i >= 7 else 0.0
+            ls.append((t + d, " ".join(ws), [(w, t + d + 0.4 * k) for k, w in enumerate(ws)]))
+            pal += [(t + 0.4 * k, t + 0.4 * k + 0.3, " " + w) for k, w in enumerate(ws)]
+        self.assertEqual(V.avaliar(ls, pal)["status"], "reprovada")
+
+
 class LetraEmUso(unittest.TestCase):
     def test_candidatas_partem_do_ass_e_nao_do_lrc_antigo(self):
         import auto_sync as A

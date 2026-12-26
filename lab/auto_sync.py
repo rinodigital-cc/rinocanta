@@ -238,7 +238,7 @@ def testar(lrc, duracao, ouvidas, ons):
     linhas = lrc_para_linhas(lrc, duracao)
     melhor = None
     for pal in ouvidas:
-        a = V.avaliar(linhas, pal)
+        a = V.avaliar_com_bateria(linhas, pal)   # 3.1.24: só aprova se passar nos 20 testes de sabotagem
         if melhor is None or (a["status"] == "aprovada", a.get("dentro_1_0s") or 0, a["casadas"]) > \
                 (melhor["status"] == "aprovada", melhor.get("dentro_1_0s") or 0, melhor["casadas"]):
             melhor = a
@@ -246,7 +246,7 @@ def testar(lrc, duracao, ouvidas, ons):
     ok = bool(melhor) and melhor["status"] == "aprovada" and o.get("ok")
     pontos = (2 if ok else 0) + (melhor.get("dentro_1_0s") or 0 if melhor else 0) + (o.get("dentro_0_3s") or 0)
     return {"ok": ok, "pontos": round(pontos, 3), "fala": {k: (melhor or {}).get(k) for k in
-            ("status", "casadas", "linhas", "dentro_1_0s", "atraso_whisper_s", "erros_grosseiros")}, "inicio_das_linhas": o}
+            ("status", "casadas", "linhas", "dentro_1_0s", "atraso_whisper_s", "erros_grosseiros", "bateria")}, "inicio_das_linhas": o}
 
 
 # ------------------------------------------------------------------ painel
@@ -268,7 +268,7 @@ def aplicar(job, lrc):
         return json.loads(r.read().decode("utf-8") or "{}")
 
 
-REGRAS = 4   # 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
+REGRAS = 5   # 5 = conferência v3.2 sem palavras inventadas + 20 testes de sabotagem (3.1.24); 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
 
 
 def h(t):

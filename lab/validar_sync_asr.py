@@ -42,8 +42,9 @@ import rino_comum  # noqa: E402
 
 SR = 16000
 LIMITES = {"cobertura_min": 0.60, "atraso_whisper_max": 1.0, "ate10": 0.80, "max_seguidas_fora": 2,
-           "janela_s": 6.0, "semelhanca": 0.8, "erro_grosso_s": 3.0, "busca_margem": 2, "busca_frac": 0.7}
-VERSAO = "v3.1-voz-separada"
+           "janela_s": 6.0, "semelhanca": 0.8, "erro_grosso_s": 3.0, "busca_margem": 2, "busca_frac": 0.7,
+           "desempate_s": 0.05, "trechos_max_s": 0.9}
+VERSAO = "v3.2-sem-alucinacao"
 
 
 def t2s(s):
@@ -120,8 +121,10 @@ def alinhar(L, A, janela=None, minimo=None):
             wk, tk = A[k - 1]
             if abs(tk - ti) <= janela:
                 s = semelhanca(wi, wk)
-                if s >= minimo and Sp[k - 1] + s > best:
-                    best, b = Sp[k - 1] + s, 3
+                # v3.2: desempate pelo tempo. Em refrão repetido (mesmas palavras a cada 2–3 s) o casamento
+                # deslocado de uma repetição valia o mesmo; agora vale um pouco menos que o mais próximo.
+                if s >= minimo and Sp[k - 1] + s - LIMITES["desempate_s"] * abs(tk - ti) > best:
+                    best, b = Sp[k - 1] + s - LIMITES["desempate_s"] * abs(tk - ti), 3
             Si[k], Bi[k] = best, b
     pares, i, k = [], n, m
     while i > 0 and k > 0:
@@ -169,13 +172,16 @@ def _busca_livre(linhas, li, A):
     for k in range(len(A)):
         if semelhanca(ws[0][0], A[k][0]) < 0.8 and semelhanca(ws[1][0], A[k][0]) < 0.8:
             continue
-        c, j = 0, k
-        for w, _ in ws:
+        c, j, difs = 0, k, []
+        limite_t = A[k][1] + (ws[-1][1] - t0) + 3.0   # v3.2: a frase ouvida tem de caber no tempo da linha
+        for w, tw in ws:
             for q in range(j, min(len(A), j + 4)):
-                if semelhanca(w, A[q][0]) >= 0.8:
-                    c += 1; j = q + 1
+                if A[q][1] > limite_t:
                     break
-        off = A[k][1] - t0
+                if semelhanca(w, A[q][0]) >= 0.8:
+                    c += 1; j = q + 1; difs.append(A[q][1] - tw)
+                    break
+        off = mediana(difs) if difs else A[k][1] - t0
         if abs(off) <= LIMITES["janela_s"]:
             perto = max(perto, c)
         elif c >= minimo and c > melhor[0] and not _gemea(linhas, li, ws, A[k][1]):
@@ -185,8 +191,37 @@ def _busca_livre(linhas, li, A):
     return None
 
 
+def limpar_alucinacoes(palavras):
+    """v3.2: tira o que o Whisper inventa em trecho gritado/instrumental: rajada de 4+ palavras com o mesmo
+    tempo de início (ex.: Killing, 150 palavras em 284,70 s) e a mesma palavra repetida 3+ vezes seguidas
+    (ex.: "CURRENCY" 14 vezes). Devolve (palavras_limpas, quantas_saíram)."""
+    p = list(palavras)
+    fora = [False] * len(p)
+    i = 0
+    while i < len(p):
+        j = i
+        while j + 1 < len(p) and round(p[j + 1][0], 2) == round(p[i][0], 2):
+            j += 1
+        if j - i + 1 >= 4:
+            for q in range(i, j + 1):
+                fora[q] = True
+        i = j + 1
+    i = 0
+    while i < len(p):
+        j = i
+        w = norm(p[i][2])
+        while j + 1 < len(p) and w and norm(p[j + 1][2]) == w:
+            j += 1
+        if w and j - i + 1 >= 3:
+            for q in range(i, j + 1):
+                fora[q] = True
+        i = j + 1
+    return [x for x, f in zip(p, fora) if not f], sum(fora)
+
+
 def avaliar(linhas, palavras):
     """palavras = [(inicio, fim, texto)] do Whisper."""
+    palavras, inventadas = limpar_alucinacoes(palavras)
     L, dono = [], []
     for li, (_, _, ws) in enumerate(linhas):
         for w in ws:
@@ -208,7 +243,7 @@ def avaliar(linhas, palavras):
                 erros[li] = e; forte[li] = True; livres += 1
     medidos = [e for e in erros if e is not None]
     out = {"versao": VERSAO, "linhas": len(linhas), "casadas": len(medidos), "palavras_casadas": len(pares),
-           "achadas_longe": livres, "fracao_casada": round(len(medidos) / max(1, len(linhas)), 2), "limites": LIMITES}
+           "achadas_longe": livres, "inventadas_ignoradas": inventadas, "fracao_casada": round(len(medidos) / max(1, len(linhas)), 2), "limites": LIMITES}
     atraso = mediana(medidos)
     out["atraso_bruto_s"] = None if atraso is None else round(atraso, 2)
     rel = [None if e is None or atraso is None else e - atraso for e in erros]
@@ -231,12 +266,21 @@ def avaliar(linhas, palavras):
         seguidas = seguidas + 1 if abs(r) > 1.0 else 0
         maior = max(maior, seguidas)
     out["max_seguidas_fora"] = maior
+    # v3.2: trecho inteiro deslocado. Se metade da letra estiver 1,2 s atrasada, a mediana fica no meio e cada
+    # linha parece estar a só 0,6 s: passava. Agora compara blocos seguidos de linhas medidas entre si.
+    med = [r for r in rel if r is not None]
+    tam = max(4, len(med) // 4)
+    blocos = [mediana(med[i:i + tam]) for i in range(0, len(med) - tam + 1, max(1, tam // 2))]
+    out["diferenca_entre_trechos_s"] = round(max(blocos) - min(blocos), 2) if blocos else 0.0
     out["erros_grosseiros"] = sum(1 for r, f in zip(rel, forte) if f and r is not None and abs(r) > LIMITES["erro_grosso_s"])
     ok = (out["erros_grosseiros"] == 0 and abs(atraso) <= LIMITES["atraso_whisper_max"]
-          and out["dentro_1_0s"] >= LIMITES["ate10"] and maior <= LIMITES["max_seguidas_fora"])
+          and out["dentro_1_0s"] >= LIMITES["ate10"] and maior <= LIMITES["max_seguidas_fora"]
+          and out["diferenca_entre_trechos_s"] <= LIMITES["trechos_max_s"])
     out["status"] = "aprovada" if ok else "reprovada"
     out["fora"] = ["%d:%04.1f (%+.2f s) %s" % (*divmod(p["inicio"], 60), p["erro"], p["linha"])
                    for p in out["por_linha"] if p["erro"] is not None and abs(p["erro"]) > 1.0][:8]
+    if out["diferenca_entre_trechos_s"] > LIMITES["trechos_max_s"]:
+        out["fora"].insert(0, "um trecho da letra está %.2f s fora em relação a outro" % out["diferenca_entre_trechos_s"])
     if abs(atraso) > LIMITES["atraso_whisper_max"]:
         out["fora"].insert(0, "letra inteira deslocada %+.2f s" % atraso)
     return out
@@ -273,12 +317,23 @@ def mutar(linhas, tipo, semente=11):
         for i in range(mid, n): mover(i, 1.2)
     elif tipo == "trecho_trocado":
         a, b = mid, min(n - 1, mid + 4)
+        # v3.2: trocar duas linhas de texto quase igual (refrão) não muda o vídeo; escolhe um par diferente
+        def parecidas(p, q):
+            cp = {w for w, _ in r[p][2]}
+            return sum(1 for w, _ in r[q][2] if w in cp) >= 0.6 * min(len(r[p][2]), len(r[q][2]))
+        for a2 in list(range(mid, n - 4)) + list(range(mid - 1, -1, -1)):
+            if not parecidas(a2, a2 + 4):
+                a, b = a2, a2 + 4
+                break
         ta, tb = r[a][0], r[b][0]
         mover(a, tb - ta); mover(b, ta - tb)
         r[a], r[b] = r[b], r[a]
     elif tipo == "refrao_adiantado_2s":
         for i in range(n // 3, min(n, n // 3 + 4)): mover(i, -2.0)
     return [(t, x_, [tuple(w) for w in ws]) for t, x_, ws in r]
+
+
+SEMENTES_20 = (11, 23, 37, 51, 77, 89, 97, 101, 113, 127)
 
 
 def bateria(linhas, palavras, sementes=(11, 23, 37, 51, 77)):
@@ -294,6 +349,23 @@ def bateria(linhas, palavras, sementes=(11, 23, 37, 51, 77)):
             res.append({"teste": t, "semente": sd, "esperado": esp, "obtido": o["status"], "acertou": ok,
                         "dentro_1_0s": o.get("dentro_1_0s"), "atraso": o.get("atraso_whisper_s")})
     return res
+
+
+def avaliar_com_bateria(linhas, palavras):
+    """v3.2 (o titular do canal 23/12: "teste 20 vezes a sincronia"): aprovação só vale se o validador também pegar
+    os erros de propósito nestes dados: 20 testes (10 tremidas de até 0,3 s e +0,5 s que devem passar;
+    9 tipos de erro que devem reprovar). Se errar algum, a aprovação não vale."""
+    out = avaliar(linhas, palavras)
+    if out.get("status") != "aprovada":
+        return out
+    res = bateria(linhas, palavras, SEMENTES_20)
+    falhas = ["%s/%d" % (r["teste"], r["semente"]) for r in res if not r["acertou"]]
+    out["bateria"] = {"acertos": len(res) - len(falhas), "total": len(res), "falhas": falhas[:6]}
+    if falhas:
+        out["status"] = "reprovada"
+        out.setdefault("fora", []).insert(0, "teste de sabotagem: %d de %d erros de propósito não foram pegos" % (
+            len(falhas), len(res)))
+    return out
 
 
 def audio(ffmpeg, caminho):
@@ -362,7 +434,7 @@ def validar(pasta, ffmpeg, modelo, variante=""):
                               beam_size=5 if variante == "b" else 1,
                               condition_on_previous_text=False, vad_filter=(variante == "b"))
     palavras = [(w.start, w.end, w.word) for s in segs for w in (s.words or [])]
-    out = avaliar(linhas, palavras)
+    out = avaliar_com_bateria(linhas, palavras)
     out["palavras"] = [[round(a, 2), round(b, 2), w] for a, b, w in palavras]
     out.update(variante=variante or "a", modelo=os.path.basename(str(modelo)), idioma=getattr(info, "language", ""), idioma_da_letra=lingua,
                palavras_ouvidas=len(palavras), segundos=round(time.time() - t0, 1),
@@ -379,7 +451,7 @@ def reavaliar(pasta):
     lingua = rino_comum.idioma(" ".join(t for _, t, _ in linhas))
     if lingua and ant.get("idioma") and ant["idioma"] != lingua:
         raise ValueError("transcrição anterior no idioma errado (%s, letra em %s): refazer" % (ant["idioma"], lingua))
-    out = avaliar(linhas, [tuple(w) for w in ant["palavras"]])
+    out = avaliar_com_bateria(linhas, [tuple(w) for w in ant["palavras"]])
     for k in ("modelo", "idioma", "palavras_ouvidas", "segundos", "palavras"):
         out[k] = ant.get(k)
     out["idioma_da_letra"] = lingua
