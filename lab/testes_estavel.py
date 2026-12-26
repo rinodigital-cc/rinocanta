@@ -726,6 +726,21 @@ class VozSeparada(unittest.TestCase):
         self.assertIsNone(V.voz_separada(tempfile.mkdtemp()))
 
 
+class PeloAlinhador(unittest.TestCase):
+    def test_reposiciona_pelas_linhas_do_alinhamento(self):
+        import auto_sync as A
+        versos = ["want more real attention", "at my expense guess you forgot", "you talk good ill eat glass",
+                  "i heard you read my mind", "outside im waiting"]
+        lrc = "".join("[00:%05.2f] %s\n" % (10 + 4 * i, v) for i, v in enumerate(versos)) + "[00:40.00]\n"
+        al = {"linhas": [{"linha": v, "diferenca": 2.0, "confianca": 0.1} for v in versos]}
+        al["linhas"][2]["diferenca"] = 9.0   # medida absurda: alisada pelos vizinhos
+        novo = A.pelo_alinhador(lrc, 60, al)
+        ts = [float(x[4:9]) for x in novo.splitlines() if x.strip()[10:].strip()]
+        self.assertAlmostEqual(ts[0], 12.0, delta=0.05)
+        self.assertAlmostEqual(ts[2], 20.0, delta=0.05)
+        self.assertIsNone(A.pelo_alinhador(lrc, 60, {"linhas": []}))
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)

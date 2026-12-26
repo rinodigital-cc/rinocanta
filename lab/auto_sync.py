@@ -101,6 +101,59 @@ def pela_voz(lrc, duracao, palavras):
     return "\n".join(out) + "\n"
 
 
+def pelo_alinhador(lrc, duracao, alinhamento):
+    """26/12: reposiciona cada linha onde o alinhador forçado (alinhador.py, MMS) encaixou a 1ª palavra na voz.
+    É outro modelo, que não adivinha palavras: o resultado é julgado pelas DUAS escutas do Whisper e pelo onset."""
+    linhas = lrc_para_linhas(lrc, duracao)
+    al = (alinhamento or {}).get("linhas") or []
+    if not linhas or not al:
+        return None
+    # casa as linhas pelo texto, em ordem (o alinhamento foi feito sobre o letra.ass desta mesma letra)
+    offs, j = [], 0
+    for st, txt, _ in linhas:
+        alvo = V.norm(txt)[:24]
+        k = j
+        while k < len(al) and V.norm(al[k].get("linha", ""))[:24] != alvo:
+            k += 1
+        if k < len(al):
+            d = al[k].get("diferenca")
+            c = al[k].get("confianca") or 0
+            offs.append(d if d is not None and c >= 0.02 else None)
+            j = k + 1
+        else:
+            offs.append(None)
+    medidos = [i for i, o in enumerate(offs) if o is not None]
+    if len(medidos) < 0.6 * len(offs):
+        return None
+    return _reposicionar(linhas, offs, duracao)
+
+
+def _reposicionar(linhas, offs, duracao):
+    medidos = [i for i, o in enumerate(offs) if o is not None]
+    sm = []
+    for i in range(len(offs)):
+        viz = [offs[j] for j in medidos if j != i and abs(j - i) <= 3]
+        mv = _med(viz)
+        if offs[i] is not None and (mv is None or abs(offs[i] - mv) <= 1.5):
+            sm.append(offs[i])
+        else:
+            sm.append(mv)
+    for i in range(len(sm)):
+        if sm[i] is None:
+            ant = next((sm[j] for j in range(i - 1, -1, -1) if sm[j] is not None), None)
+            pos = next((sm[j] for j in range(i + 1, len(sm)) if sm[j] is not None), None)
+            sm[i] = ant if pos is None else pos if ant is None else (ant + pos) / 2
+    out, ult = [], -1.0
+    for (st, txt, _), o in zip(linhas, sm):
+        t = max(0.0, st + (o or 0.0), ult + 0.3)
+        ult = t
+        out.append("[%02d:%05.2f] %s" % (int(t // 60), t - 60 * int(t // 60), txt))
+    fim = min(duracao - 0.1, ult + 4.0)
+    if fim > ult:
+        out.append("[%02d:%05.2f] " % (int(fim // 60), fim - 60 * int(fim // 60)))
+    return "\n".join(out) + "\n"
+
+
 def candidatos_lrclib(musica, artista, duracao, titulo_origem="", fetch=None):
     fetch = fetch or R._fetch_padrao
     achados, vistos = [], set()
@@ -193,7 +246,7 @@ def aplicar(job, lrc):
         return json.loads(r.read().decode("utf-8") or "{}")
 
 
-REGRAS = 2   # 2 = inclui candidatos reposicionados pela voz (3.1.14)
+REGRAS = 3   # 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
 
 
 def h(t):
@@ -206,6 +259,8 @@ def corrigir(lab, pasta, ffmpeg, simular=False, fetch=None):
     conf = json.load(open(cj, encoding="utf-8"))
     estado_p = os.path.join(pasta, "auto_sync.json")
     est = json.load(open(estado_p, encoding="utf-8")) if os.path.exists(estado_p) else {"trocas": 0, "testadas": {}, "historico": []}
+    if est.get("regras", 1) < REGRAS:   # regras novas: o limite de trocas recomeça
+        est["trocas"] = 0
     if est.get("trocas", 0) >= MAX_TROCAS:
         return "%s: já troquei a letra %d vezes; parada até uma fonte nova" % (titulo, est["trocas"])
     with wave.open(os.path.join(pasta, "instrumental.wav"), "rb") as w:
@@ -228,6 +283,24 @@ def corrigir(lab, pasta, ffmpeg, simular=False, fetch=None):
         if d and abs(d) >= 0.25:
             cands.append({"origem": "letra atual deslocada %+.2f s" % d, "lrc": deslocar_lrc(atual, d)})
     cands += candidatos_lrclib(titulo, artista, duracao, meta.get("title", ""), fetch)
+    # 26/12: letra reposicionada pelo alinhador forçado (outro modelo); julgada pelas duas escutas + onset
+    try:
+        alj = json.load(open(os.path.join(pasta, "alinhamento.json"), encoding="utf-8"))
+    except Exception:
+        alj = None
+    if atual and alj:
+        v = pelo_alinhador(atual, duracao, alj)
+        if v:
+            cands.append({"origem": "letra atual reposicionada pelo alinhador", "lrc": v})
+        difs = [l.get("diferenca") for l in alj.get("linhas") or [] if l.get("diferenca") is not None]
+        dm = _med(difs)
+        if dm is not None and abs(dm) >= 0.25:
+            cands.append({"origem": "letra atual deslocada %+.2f s (alinhador)" % dm, "lrc": deslocar_lrc(atual, dm)})
+    for ou in ouvidas:   # deslocamento medido por cada escuta (as escutas novas usam a voz separada)
+        if atual:
+            d2 = V.avaliar(lrc_para_linhas(atual, duracao), ou).get("atraso_bruto_s")
+            if d2 is not None and abs(d2) >= 0.25 and not any(c["origem"].endswith("%+.2f s" % d2) for c in cands):
+                cands.append({"origem": "letra atual deslocada %+.2f s" % d2, "lrc": deslocar_lrc(atual, d2)})
     # 21/12: reposicionar pela voz. Gerado com uma escuta, julgado só pela outra (+ onset).
     if len(ouvidas) >= 2:
         for base_c in [c for c in cands if not c["origem"].startswith("letra atual deslocada")][:3]:

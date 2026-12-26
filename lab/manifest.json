@@ -1,24 +1,24 @@
 {
-  "versao": "3.1.20",
+  "versao": "3.1.21",
   "arquivos": {
     "auto_incluir.txt": "3622fc7978895144c6d584f7b8306dbeaac7df7f0f4868fa8f3970303d931fab",
-    "auto_sync.py": "5e684e1aced43d09fdf12b1072cb826c25b0980ae51fb3d131c9418d84341cdb",
+    "auto_sync.py": "3bc7701bb7551a4f3a607b53e107a2625c0beb28fb7561630bf23ef76cb7f96f",
     "conferir_lab.py": "d2454c1ec2d23fb4bcfaab041c115a073d215a46d61373de56432c7420c6f1df",
     "padrao_lab.py": "682c657a24a4687e555285a08e8ca5f0724e96ed38161b6b6a17682e78f80f1f",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
     "reconferir.txt": "5d7215a05ce5c2c13479de3fa8af25ef0b322024ac4f456ad22c480ee0817af0",
     "retomar_liberado.txt": "65b7efecddce980b83a9a9a2121de190810cf29e9b35f0396ce5a04c36d9aeb1",
     "rino_comum.py": "a727b05c563cd9979f80173e94072b374e6865f07783d95fe58058ad8b1e3fb4",
-    "testes_estavel.py": "6885e48e11d98909273c7d34235836f4c2b8270819af381633da32623aaaaae7",
+    "testes_estavel.py": "2ea43386dda699a9ce8ca3f47857099222dbe4441f32b131fdc8284db9a07322",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
     "validar_sync_asr.py": "dada90fda239837ec293d5517770f1409956bd1843d22e9f280a24f44c7f7d7b",
     "vigia.py": "4027046e2e95f6891d3bfd151034f3121fed2425b694e7ac2c07e99ff9ac0250",
     "alinhador.py": "8f0c3a73f5453240cc07bf3d42216a5dc3730373a74dc2c1129880b5f40dd805",
     "alinhador_lab.py": "a7504574e6d0eb69be43078aacca1bc338c518bf4c54c64c12a4838902276ae8",
-    "alinhar.txt": "6528f57680c6e06a093ae94a4b57212a4db3d501c3b6126f94f0683a00e74188",
+    "alinhar.txt": "b2ad378ba5cd1ee739a0685b32db45dab7a420edbc699a4ddfdbf6a0df677eee",
     "corrigir_identificacao.py": "0d8ecf6f79301dbded258a8137f4eb1772c28d3f7cc9fd49b2ad7349f6153a61",
     "fichas.txt": "68c47f812c9bdc2a4ec2c434e01f87607406f79ffde2ee3a2e8129b1141e58cb"
   },
   "depois": [],
-  "notas": "3.1.20: vigia copia o código do motor V3.1 para _auditoria/fonte (diagnóstico da falha da Sweet 69)."
+  "notas": "3.1.21: autocorreção gera letra pelo alinhador forçado e pelos deslocamentos das escutas com voz separada; julgada pelas 2 escutas + onset."
 }
