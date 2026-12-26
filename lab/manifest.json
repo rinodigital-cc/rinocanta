@@ -1,15 +1,15 @@
 {
-  "versao": "3.1.22",
+  "versao": "3.1.23",
   "arquivos": {
     "auto_incluir.txt": "3622fc7978895144c6d584f7b8306dbeaac7df7f0f4868fa8f3970303d931fab",
-    "auto_sync.py": "3bc7701bb7551a4f3a607b53e107a2625c0beb28fb7561630bf23ef76cb7f96f",
+    "auto_sync.py": "b51e9c67be62963d02869c6385a965a25563066a0769f4e9f765f8716937f839",
     "conferir_lab.py": "13179203ca67771c4d0b43658de863e7117c5c3d9fb48ff51ca210bd9c54fa01",
     "padrao_lab.py": "682c657a24a4687e555285a08e8ca5f0724e96ed38161b6b6a17682e78f80f1f",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
     "reconferir.txt": "2cc9f27398ed7c9b422bd3679a4020621fccb40d18680a515151e3ed344375f7",
     "retomar_liberado.txt": "65b7efecddce980b83a9a9a2121de190810cf29e9b35f0396ce5a04c36d9aeb1",
     "rino_comum.py": "a727b05c563cd9979f80173e94072b374e6865f07783d95fe58058ad8b1e3fb4",
-    "testes_estavel.py": "61ef028955fe10b8b610bc5b118c08707bcd7fc0db9cc4f669be956b485716b3",
+    "testes_estavel.py": "71add10787236ea5eddbc8beaf0797f87034bd5ca3158ca6ada4304090119e96",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
     "validar_sync_asr.py": "dada90fda239837ec293d5517770f1409956bd1843d22e9f280a24f44c7f7d7b",
     "vigia.py": "888f04a40b533a2aab84e5f3f150591e0e25697397b50b45aed28724fb21ac4e",
@@ -21,5 +21,5 @@
     "escuta_forte.txt": "e807d8f244a19f6bf06477b9a4a29682a2c94f083e61a38011f865bc4bb1f90e"
   },
   "depois": [],
-  "notas": "3.1.22: conferência das 5 reprovadas com o modelo medium do Whisper (escuta_forte.txt)."
+  "notas": "3.1.23: autocorreção parte da letra que está no vídeo (letra.ass), não do letra.lrc antigo (Fullgás tinha lrc até 18 s fora)."
 }

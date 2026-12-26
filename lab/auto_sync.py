@@ -101,6 +101,28 @@ def pela_voz(lrc, duracao, palavras):
     return "\n".join(out) + "\n"
 
 
+def letra_em_uso(pasta):
+    """26/12: a letra que está NO VÍDEO é o letra.ass (o ajuste fino e reprocessos mexem nele); o letra.lrc pode
+    ser antigo (Fullgás: lrc de 19/12 com linhas até 18 s fora do ass de 20/12). Todas as candidatas partem daqui."""
+    ass = os.path.join(pasta, "letra.ass")
+    lrc = os.path.join(pasta, "letra.lrc")
+    if os.path.exists(ass):
+        try:
+            linhas = V.linhas_ass(ass)
+            fim = 0.0
+            for l in open(ass, encoding="utf-8"):
+                if l.startswith("Dialogue:") and re.search(r"\\kf?\d", l):
+                    fim = max(fim, V.t2s(l.split(",", 9)[2]))
+            if linhas:
+                out = ["[%02d:%05.2f] %s" % (int(st // 60), st - 60 * int(st // 60), txt) for st, txt, _ in linhas]
+                if fim > linhas[-1][0]:
+                    out.append("[%02d:%05.2f] " % (int(fim // 60), fim - 60 * int(fim // 60)))
+                return "\n".join(out) + "\n"
+        except Exception:
+            pass
+    return open(lrc, encoding="utf-8").read() if os.path.exists(lrc) else ""
+
+
 def pelo_alinhador(lrc, duracao, alinhamento):
     """26/12: reposiciona cada linha onde o alinhador forçado (alinhador.py, MMS) encaixou a 1ª palavra na voz.
     É outro modelo, que não adivinha palavras: o resultado é julgado pelas DUAS escutas do Whisper e pelo onset."""
@@ -246,7 +268,7 @@ def aplicar(job, lrc):
         return json.loads(r.read().decode("utf-8") or "{}")
 
 
-REGRAS = 3   # 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
+REGRAS = 4   # 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
 
 
 def h(t):
@@ -269,7 +291,7 @@ def corrigir(lab, pasta, ffmpeg, simular=False, fetch=None):
     if not ouvidas:
         return "%s: sem escuta gravada ainda; espero a conferência" % titulo
     ons = onsets(pasta, ffmpeg)
-    atual = open(os.path.join(pasta, "letra.lrc"), encoding="utf-8").read() if os.path.exists(os.path.join(pasta, "letra.lrc")) else ""
+    atual = letra_em_uso(pasta)
     meta = {}
     try:
         meta = json.load(open(os.path.join(pasta, "metadados_origem.json"), encoding="utf-8"))

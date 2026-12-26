@@ -750,6 +750,19 @@ class EscutaForte(unittest.TestCase):
         self.assertIsNone(CL.escuta_forte(lab, os.path.join(lab, "dados_piloto", "faixas", "xyz")))
 
 
+class LetraEmUso(unittest.TestCase):
+    def test_candidatas_partem_do_ass_e_nao_do_lrc_antigo(self):
+        import auto_sync as A
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, "letra.lrc"), "w", encoding="utf-8").write("[00:53.48] So vou te contar um segredo\n[01:00.00]\n")
+        open(os.path.join(d, "letra.ass"), "w", encoding="utf-8").write(
+            "Dialogue: 2,0:00:46.36,0:00:46.66,D,,0,0,0,,{\\pos(960,435)}So vou te contar\n"
+            "Dialogue: 2,0:00:46.66,0:00:52.36,D,,0,0,0,,{\\pos(960,435)}{\\kf40}So {\\kf30}vou {\\kf30}te {\\kf50}contar\n")
+        lrc = A.letra_em_uso(d)
+        self.assertTrue(lrc.startswith("[00:46.66] So vou te contar"), lrc)
+        self.assertIn("[00:52.36]", lrc)
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)
