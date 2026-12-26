@@ -741,6 +741,15 @@ class PeloAlinhador(unittest.TestCase):
         self.assertIsNone(A.pelo_alinhador(lrc, 60, {"linhas": []}))
 
 
+class EscutaForte(unittest.TestCase):
+    def test_modelo_maior_so_para_as_listadas(self):
+        import conferir_lab as CL
+        lab = tempfile.mkdtemp()
+        open(os.path.join(lab, "escuta_forte.txt"), "w").write("# x\nabc  medium  # TKO\n")
+        self.assertEqual(CL.escuta_forte(lab, os.path.join(lab, "dados_piloto", "faixas", "abc")), "medium")
+        self.assertIsNone(CL.escuta_forte(lab, os.path.join(lab, "dados_piloto", "faixas", "xyz")))
+
+
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result
     sys.exit(0 if r.wasSuccessful() else 1)

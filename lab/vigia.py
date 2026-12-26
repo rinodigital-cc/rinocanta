@@ -405,7 +405,7 @@ class Vigia:
                 self.log("[%s] %s" % (nome, traceback.format_exc()[-1500:]))
         self.etapa("padrao", [self.py, os.path.join(L, "padrao_lab.py"), "--lab", L, "--ffmpeg", F, "--novos"], 3 * 3600)
         self.etapa("conferir", [self.py, os.path.join(L, "conferir_lab.py"), "--lab", L, "--ffmpeg", F,
-                                "--novos-desde", self.desde], 4 * 3600)
+                                "--novos-desde", self.desde], 12 * 3600)
         self.etapa("ajustar_sync", [self.py, os.path.join(L, "ajustar_sync.py"), "--lab", L, "--ffmpeg", F, "--auto"], 3 * 3600)
         if os.path.exists(os.path.join(L, "alinhador_lab.py")):
             self.etapa("alinhador", [self.py, os.path.join(L, "alinhador_lab.py"), "--lab", L, "--ffmpeg", F], 2 * 3600)

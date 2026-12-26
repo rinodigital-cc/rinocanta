@@ -147,6 +147,19 @@ def conferir_sync(pasta, ffmpeg):
                                                        % (r["erro"], r["linha"]) for r in ruins]}
 
 
+def escuta_forte(lab, pasta):
+    """escuta_forte.txt (canal): "pasta_ou_id  modelo" -> modelo maior do Whisper só para essas músicas."""
+    p = os.path.join(lab, "escuta_forte.txt")
+    if not os.path.exists(p):
+        return None
+    nome = os.path.basename(os.path.normpath(pasta))
+    for l in open(p, encoding="utf-8"):
+        c = l.split("#", 1)[0].split()
+        if len(c) >= 2 and c[0] == nome:
+            return c[1]
+    return None
+
+
 def _escuta(pasta, ffmpeg, variante=""):
     lab = os.path.abspath(os.path.join(pasta, "..", "..", ".."))
     py = os.path.join(lab, ".venv-sync", "bin", "python")
@@ -155,7 +168,10 @@ def _escuta(pasta, ffmpeg, variante=""):
         return {"status": "inconclusiva", "erro": "validador ou .venv-sync ausente"}
     try:
         cmd = [py, script, "--pasta", pasta, "--ffmpeg", ffmpeg] + (["--variante", variante] if variante else [])
-        subprocess.run(cmd, capture_output=True, timeout=3600)
+        forte = escuta_forte(lab, pasta)
+        if forte:   # 26/12: modelo maior do Whisper (mais lento, ouve melhor voz gritada e refrões)
+            cmd += ["--modelo", forte]
+        subprocess.run(cmd, capture_output=True, timeout=5 * 3600 if forte else 3600)
         r = json.load(open(os.path.join(pasta, "sync_asr_%s.json" % variante if variante else "sync_asr.json")))
         r.pop("por_linha", None); r.pop("palavras", None)
         return r

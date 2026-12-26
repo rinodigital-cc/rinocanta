@@ -1,0 +1,6 @@
+# Músicas que a conferência ouve com um modelo maior do Whisper (pasta  modelo). 26/12.
+aqhntKPh2EY  medium   # TKO
+SO_YJ3BVy1E  medium   # Fullgás
+XGJ0ROGNs3E  medium   # Julia
+ctiKD8jtvV8  medium   # Killing In The Name
+gCjufvdq_1c  medium   # Bruise Violet
