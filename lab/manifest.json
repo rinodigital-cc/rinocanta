@@ -1,8 +1,8 @@
 {
-  "versao": "3.1.24",
+  "versao": "3.1.25",
   "arquivos": {
     "auto_incluir.txt": "3622fc7978895144c6d584f7b8306dbeaac7df7f0f4868fa8f3970303d931fab",
-    "auto_sync.py": "9156c56a899b7e1a2337e0a130218907d8d6c3508162b3d2ace7f08d2d360fc7",
+    "auto_sync.py": "9af17b8ba672e32c3d532bd0c19ef73d81b2a3f08c54de3e5a51383a0ad1b0ef",
     "conferir_lab.py": "13179203ca67771c4d0b43658de863e7117c5c3d9fb48ff51ca210bd9c54fa01",
     "padrao_lab.py": "682c657a24a4687e555285a08e8ca5f0724e96ed38161b6b6a17682e78f80f1f",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
@@ -21,5 +21,5 @@
     "escuta_forte.txt": "e807d8f244a19f6bf06477b9a4a29682a2c94f083e61a38011f865bc4bb1f90e"
   },
   "depois": [],
-  "notas": "3.1.24: conferência ignora palavras inventadas pelo reconhecimento (rajadas e repetições), desempata refrão repetido pelo tempo, não junta frase ouvida longe, compara trechos entre si, e só aprova se passar em 20 testes de sabotagem."
+  "notas": "3.1.25: autocorreção mede a letra atual com o tempo real de cada palavra do letra.ass (antes espalhava as palavras pela linha e o teste de sabotagem errava 1 de 20 na Killing)."
 }

@@ -234,8 +234,10 @@ def escutas(pasta):
     return out
 
 
-def testar(lrc, duracao, ouvidas, ons):
-    linhas = lrc_para_linhas(lrc, duracao)
+def testar(lrc, duracao, ouvidas, ons, linhas=None):
+    # 3.1.25: a letra atual é medida com os tempos reais de cada palavra do letra.ass (o LRC só tem o início
+    # da linha e as palavras ficam espalhadas por igual, o que confunde o teste em refrão repetido)
+    linhas = linhas or lrc_para_linhas(lrc, duracao)
     melhor = None
     for pal in ouvidas:
         a = V.avaliar_com_bateria(linhas, pal)   # 3.1.24: só aprova se passar nos 20 testes de sabotagem
@@ -268,7 +270,7 @@ def aplicar(job, lrc):
         return json.loads(r.read().decode("utf-8") or "{}")
 
 
-REGRAS = 5   # 5 = conferência v3.2 sem palavras inventadas + 20 testes de sabotagem (3.1.24); 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
+REGRAS = 6   # 6 = letra atual medida com os tempos do letra.ass (3.1.25); 5 = conferência v3.2 sem palavras inventadas + 20 testes de sabotagem (3.1.24); 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
 
 
 def h(t):
@@ -337,7 +339,13 @@ def corrigir(lab, pasta, ffmpeg, simular=False, fetch=None):
             lrc, _, _ = letras.convert(c["lrc"], duracao)
         except Exception as e:
             resultados.append({"origem": c["origem"], "erro": str(e)[:120]}); continue
-        r = testar(lrc, duracao, c.get("julgar") or ouvidas, ons)
+        lin_ass = None
+        if c["origem"] == "letra atual" and os.path.exists(os.path.join(pasta, "letra.ass")):
+            try:
+                lin_ass = V.linhas_ass(os.path.join(pasta, "letra.ass")) or None
+            except Exception:
+                lin_ass = None
+        r = testar(lrc, duracao, c.get("julgar") or ouvidas, ons, lin_ass)
         r.update(origem=c["origem"], hash=h(lrc), lrc=lrc)
         resultados.append(r)
         est["testadas"][r["hash"]] = {k: r[k] for k in ("origem", "ok", "pontos", "fala", "inicio_das_linhas")}
