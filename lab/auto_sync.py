@@ -270,7 +270,7 @@ def aplicar(job, lrc):
         return json.loads(r.read().decode("utf-8") or "{}")
 
 
-REGRAS = 6   # 6 = letra atual medida com os tempos do letra.ass (3.1.25); 5 = conferência v3.2 sem palavras inventadas + 20 testes de sabotagem (3.1.24); 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
+REGRAS = 7   # 7 = bateria só em linhas ouvidas + "outra linha ouvida" (3.1.27); 6 = letra atual medida com os tempos do letra.ass (3.1.25); 5 = conferência v3.2 sem palavras inventadas + 20 testes de sabotagem (3.1.24); 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
 
 
 def h(t):
@@ -285,6 +285,8 @@ def corrigir(lab, pasta, ffmpeg, simular=False, fetch=None):
     est = json.load(open(estado_p, encoding="utf-8")) if os.path.exists(estado_p) else {"trocas": 0, "testadas": {}, "historico": []}
     if est.get("regras", 1) < REGRAS:   # regras novas: o limite de trocas recomeça
         est["trocas"] = 0
+        # 3.1.27: o que a conferência antiga recusou pode passar na nova; volta a valer uma vez
+        est["recusadas"] = []; est.pop("repetida", None)
     if est.get("trocas", 0) >= MAX_TROCAS:
         return "%s: já troquei a letra %d vezes; parada até uma fonte nova" % (titulo, est["trocas"])
     with wave.open(os.path.join(pasta, "instrumental.wav"), "rb") as w:

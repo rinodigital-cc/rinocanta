@@ -777,6 +777,13 @@ class ConferenciaV32(unittest.TestCase):
         r = V.avaliar_com_bateria(ls, pal)
         self.assertEqual(r["status"], "aprovada", r.get("fora")); self.assertEqual(r["bateria"]["acertos"], 20)
 
+    def test_outra_linha_ouvida_no_lugar(self):
+        ls = [(10.0, "alfa beta gama delta", [("alfa", 10.0), ("beta", 10.4), ("gama", 10.8), ("delta", 11.2)]),
+              (20.0, "um dois tres quatro", [("um", 20.0), ("dois", 20.4), ("tres", 20.8), ("quatro", 21.2)])]
+        A = [("um", 10.1), ("dois", 10.5), ("tres", 10.9), ("quatro", 11.3)]
+        self.assertAlmostEqual(V._outra_linha_ouvida(ls, 0, A), -10.0, delta=0.01)
+        self.assertIsNone(V._outra_linha_ouvida(ls, 0, [("alfa", 10.1), ("beta", 10.5), ("gama", 10.9), ("delta", 11.3)]))
+
     def test_metade_deslocada_reprova(self):
         ls, pal = [], []
         for i in range(14):

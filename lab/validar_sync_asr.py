@@ -44,7 +44,7 @@ SR = 16000
 LIMITES = {"cobertura_min": 0.60, "atraso_whisper_max": 1.0, "ate10": 0.80, "max_seguidas_fora": 2,
            "janela_s": 6.0, "semelhanca": 0.8, "erro_grosso_s": 3.0, "busca_margem": 2, "busca_frac": 0.7,
            "desempate_s": 0.05, "trechos_max_s": 0.9}
-VERSAO = "v3.2-sem-alucinacao"
+VERSAO = "v3.2b-bateria-em-linhas-ouvidas"
 
 
 def t2s(s):
@@ -191,6 +191,32 @@ def _busca_livre(linhas, li, A):
     return None
 
 
+def _outra_linha_ouvida(linhas, li, A):
+    """v3.2b: onde a linha li aparece no vídeo, ouviu-se OUTRA linha da letra (≥ 60% das palavras dela) e quase
+    nada da li (< 20%), e nenhuma linha com aquele texto aparece a até 1,5 s dali: linha no lugar errado.
+    Devolve o deslocamento (tempo onde a outra linha aparece − tempo da li) ou None."""
+    t0, txt, ws = linhas[li]
+    t1 = linhas[li + 1][0] if li + 1 < len(linhas) else t0 + 0.5 * len(ws) + 1.0
+    t1 = min(t1, t0 + 0.6 * len(ws) + 1.5)
+    ouv = [w for w, t in A if t0 - 0.3 <= t < t1]
+    if len(ouv) < 4 or len(ws) < 3:
+        return None
+    proprias = {w for w, _ in ws}
+    if sum(1 for w in ouv if w in proprias) >= 0.2 * len(ouv):
+        return None
+    conj = set(ouv)
+    melhor = None
+    for oj, (to, _, wo) in enumerate(linhas):
+        if oj == li or len(wo) < 3:
+            continue
+        if sum(1 for w, _ in wo if w in conj) >= 0.6 * len(wo):
+            if melhor is None or abs(to - t0) < abs(melhor):
+                melhor = to - t0
+    if melhor is None or abs(melhor) <= 1.5:
+        return None
+    return -melhor
+
+
 def limpar_alucinacoes(palavras):
     """v3.2: tira o que o Whisper inventa em trecho gritado/instrumental: rajada de 4+ palavras com o mesmo
     tempo de início (ex.: Killing, 150 palavras em 284,70 s) e a mesma palavra repetida 3+ vezes seguidas
@@ -241,8 +267,14 @@ def avaliar(linhas, palavras):
             e = _busca_livre(linhas, li, A)
             if e is not None:
                 erros[li] = e; forte[li] = True; livres += 1
+    trocadas = 0
+    for li in range(len(linhas)):
+        if erros[li] is None:
+            e = _outra_linha_ouvida(linhas, li, A)
+            if e is not None:
+                erros[li] = e; forte[li] = True; trocadas += 1
     medidos = [e for e in erros if e is not None]
-    out = {"versao": VERSAO, "linhas": len(linhas), "casadas": len(medidos), "palavras_casadas": len(pares),
+    out = {"versao": VERSAO, "outra_linha_ouvida": trocadas, "linhas": len(linhas), "casadas": len(medidos), "palavras_casadas": len(pares),
            "achadas_longe": livres, "inventadas_ignoradas": inventadas, "fracao_casada": round(len(medidos) / max(1, len(linhas)), 2), "limites": LIMITES}
     atraso = mediana(medidos)
     out["atraso_bruto_s"] = None if atraso is None else round(atraso, 2)
@@ -292,7 +324,18 @@ TIPOS_TESTE = ["original", "jitter_0.3s", "tudo_+0.5s", "tudo_+1.5s", "tudo_-1.5
 DEVE_APROVAR = {"original", "jitter_0.3s", "tudo_+0.5s"}
 
 
-def mutar(linhas, tipo, semente=11):
+def _bloco_medido(medidas, alvo, k, n):
+    """v3.2b: primeiro bloco de k linhas seguidas, a partir de `alvo`, que o reconhecimento mediu.
+    Estragar linha que ninguém ouviu não prova nada (Killing: trecho 2:00–2:20 sem nenhuma palavra ouvida)."""
+    if not medidas:
+        return alvo
+    for i0 in list(range(alvo, n - k + 1)) + list(range(alvo - 1, -1, -1)):
+        if all(j in medidas for j in range(i0, i0 + k)):
+            return i0
+    return alvo
+
+
+def mutar(linhas, tipo, semente=11, medidas=None):
     """Copia as linhas e estraga a sincronia de um jeito conhecido (para provar que o validador pega)."""
     r = [[t, x, [[w, tw] for w, tw in ws]] for t, x, ws in linhas]
     n, mid, x = len(r), len(r) // 2, [semente]
@@ -312,7 +355,8 @@ def mutar(linhas, tipo, semente=11):
     elif tipo == "deriva_0a2s":
         for i in range(n): mover(i, 2.0 * i / max(1, n - 1))
     elif tipo == "3_linhas_+1.5s":
-        for i in range(mid, min(n, mid + 3)): mover(i, 1.5)
+        i0 = _bloco_medido(medidas, mid, 3, n)
+        for i in range(i0, min(n, i0 + 3)): mover(i, 1.5)
     elif tipo == "metade_final_+1.2s":
         for i in range(mid, n): mover(i, 1.2)
     elif tipo == "trecho_trocado":
@@ -322,14 +366,15 @@ def mutar(linhas, tipo, semente=11):
             cp = {w for w, _ in r[p][2]}
             return sum(1 for w, _ in r[q][2] if w in cp) >= 0.6 * min(len(r[p][2]), len(r[q][2]))
         for a2 in list(range(mid, n - 4)) + list(range(mid - 1, -1, -1)):
-            if not parecidas(a2, a2 + 4):
+            if not parecidas(a2, a2 + 4) and (not medidas or (a2 in medidas and a2 + 4 in medidas)):
                 a, b = a2, a2 + 4
                 break
         ta, tb = r[a][0], r[b][0]
         mover(a, tb - ta); mover(b, ta - tb)
         r[a], r[b] = r[b], r[a]
     elif tipo == "refrao_adiantado_2s":
-        for i in range(n // 3, min(n, n // 3 + 4)): mover(i, -2.0)
+        i0 = _bloco_medido(medidas, n // 3, 4, n)
+        for i in range(i0, min(n, i0 + 4)): mover(i, -2.0)
     return [(t, x_, [tuple(w) for w in ws]) for t, x_, ws in r]
 
 
@@ -339,11 +384,13 @@ SEMENTES_20 = (11, 23, 37, 51, 77, 89, 97, 101, 113, 127)
 def bateria(linhas, palavras, sementes=(11, 23, 37, 51, 77)):
     """Roda os 11 tipos de teste. Só faz sentido numa música cuja letra original foi aprovada."""
     res = []
+    base = avaliar(linhas, palavras)
+    medidas = {i for i, p in enumerate(base.get("por_linha") or []) if p.get("erro") is not None}
     for sd in sementes:
         for t in TIPOS_TESTE:
             if sd != sementes[0] and t != "jitter_0.3s":
                 continue   # só o jitter é aleatório; os outros são iguais em toda semente
-            o = avaliar(mutar(linhas, t, sd), palavras)
+            o = avaliar(mutar(linhas, t, sd, medidas), palavras)
             esp = "aprovada" if t in DEVE_APROVAR else "reprovada"
             ok = o["status"] == esp or (esp == "reprovada" and o["status"] == "inconclusiva")
             res.append({"teste": t, "semente": sd, "esperado": esp, "obtido": o["status"], "acertou": ok,
