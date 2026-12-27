@@ -19,7 +19,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import validar_sync_asr as V  # noqa: E402
 
-VERSAO = "letra_por_voz v1 27/12/2026"
+VERSAO = "letra_por_voz v2 27/12/2026 (destrava letra.ass incompleto)"
 MIN_OUVIDAS = 0.60
 
 
@@ -127,6 +127,33 @@ def ouvir(pasta, ffmpeg, lab):
               open(os.path.join(pasta, "escuta_livre.json"), "w", encoding="utf-8"), ensure_ascii=False)
 
 
+def retomar(job):
+    import urllib.request
+    req = urllib.request.Request("http://127.0.0.1:8768/gestao/api/revisao", data=json.dumps({"job": job}).encode(),
+                                 method="POST", headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8")[:200]
+
+
+def destravar(pasta, job, reg_item, retomar_fn=None):
+    """27/12: o motor deixou um letra.ass PELA METADE quando falhou (Sweet '69: parou na linha que passava do
+    fim do áudio) e depois recusa toda nova tentativa ("Preservado arquivo existente: letra.ass").
+    Se o letra.ass é mais velho que a letra.lrc e o vídeo ainda não existe, ele é sobra da falha: vai para
+    letra.ass.incompleta-<data> e a produção é retomada. Uma vez por letra."""
+    ass, lrc = os.path.join(pasta, "letra.ass"), os.path.join(pasta, "letra.lrc")
+    if not (os.path.exists(ass) and os.path.exists(lrc)) or os.path.exists(os.path.join(pasta, "video.mp4")):
+        return None
+    if os.path.getmtime(ass) >= os.path.getmtime(lrc):
+        return None
+    sig = hashlib.sha256(open(lrc, "rb").read()).hexdigest()[:16]
+    if reg_item.get("destravado") == sig:
+        return None
+    os.replace(ass, ass + ".incompleta-" + time.strftime("%Y%m%d-%H%M%S"))
+    reg_item["destravado"] = sig
+    r = (retomar_fn or retomar)(job)
+    return "letra.ass incompleto da falha anterior guardado à parte; produção retomada (%s)" % r[:80]
+
+
 def processar(lab, ffmpeg, aplicar=None):
     import alinhador_lab as AL
     import conferir_lab as C
@@ -147,8 +174,16 @@ def processar(lab, ffmpeg, aplicar=None):
             msgs.append("%s: pasta ou letra.lrc não encontrada" % item); continue
         lrc = open(lrc_p, encoding="utf-8").read()
         sig = hashlib.sha256(lrc.encode()).hexdigest()[:16]
-        if reg.get(pasta, {}).get("gerada") or reg.get(pasta, {}).get("sig") == sig:
-            continue   # uma vez por música (a conferência completa decide); erro só repete se a letra mudar
+        if reg.get(pasta, {}).get("gerada"):
+            try:
+                m = destravar(pasta, C.job_da_pasta(pasta), reg[pasta])
+                if m:
+                    msgs.append("%s: %s" % (item, m))
+            except Exception as e:
+                msgs.append("%s: erro ao destravar: %r" % (item, e))
+            continue   # letra já posicionada uma vez; a conferência completa decide
+        if reg.get(pasta, {}).get("sig") == sig:
+            continue   # erro só repete se a letra mudar
         esc = os.path.join(pasta, "escuta_livre.json")
         if not os.path.exists(esc):
             py = os.path.join(lab, ".venv-sync", "bin", "python")

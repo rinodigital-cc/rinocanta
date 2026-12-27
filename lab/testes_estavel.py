@@ -817,6 +817,19 @@ class LetraPorVoz(unittest.TestCase):
         self.assertAlmostEqual(primeira, 18.65, delta=0.3)
         self.assertTrue(all(t < 212.3 for t, _ in P.ler_lrc(novo)))
 
+    def test_destrava_ass_incompleto(self):
+        import letra_por_voz as P
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, "letra.ass"), "w").write("metade")
+        os.utime(os.path.join(d, "letra.ass"), (time.time() - 100, time.time() - 100))
+        open(os.path.join(d, "letra.lrc"), "w").write("[00:01.00] a b c\n[00:05.00]\n")
+        chamadas, item = [], {}
+        self.assertTrue(P.destravar(d, "J9", item, lambda j: chamadas.append(j) or "ok"))
+        self.assertEqual(chamadas, ["J9"]); self.assertFalse(os.path.exists(os.path.join(d, "letra.ass")))
+        open(os.path.join(d, "letra.ass"), "w").write("de novo")
+        os.utime(os.path.join(d, "letra.ass"), (time.time() - 100, time.time() - 100))
+        self.assertIsNone(P.destravar(d, "J9", item, lambda j: chamadas.append(j) or "ok"))   # uma vez só
+
     def test_pouca_voz_nao_aplica(self):
         import letra_por_voz as P
         lrc = "\n".join("%s linha%d verso%d final%d" % (P.fmt(10 + 5 * i), i, i, i) for i in range(10)) + "\n"

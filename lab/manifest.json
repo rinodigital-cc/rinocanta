@@ -1,5 +1,5 @@
 {
-  "versao": "3.1.27",
+  "versao": "3.1.28",
   "arquivos": {
     "auto_incluir.txt": "3622fc7978895144c6d584f7b8306dbeaac7df7f0f4868fa8f3970303d931fab",
     "auto_sync.py": "98a6e4be89c47776a10902cb3d57c23e01718d1a21a0a492c87fe842b97915d9",
@@ -9,7 +9,7 @@
     "reconferir.txt": "2cc9f27398ed7c9b422bd3679a4020621fccb40d18680a515151e3ed344375f7",
     "retomar_liberado.txt": "65b7efecddce980b83a9a9a2121de190810cf29e9b35f0396ce5a04c36d9aeb1",
     "rino_comum.py": "a727b05c563cd9979f80173e94072b374e6865f07783d95fe58058ad8b1e3fb4",
-    "testes_estavel.py": "7745c475c27910f7768a4806dde9392229d886d8bf68323c01fc24a70bde27dd",
+    "testes_estavel.py": "aa6846665f700ea71c3efc9f21481e42a8368d6f9735d6109eeabffb7415622e",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
     "validar_sync_asr.py": "6ddeb36d383bc02a60d5437a3187d3af6b8e88961f398ca17ef59553158faebf",
     "vigia.py": "888f04a40b533a2aab84e5f3f150591e0e25697397b50b45aed28724fb21ac4e",
@@ -19,9 +19,9 @@
     "corrigir_identificacao.py": "0d8ecf6f79301dbded258a8137f4eb1772c28d3f7cc9fd49b2ad7349f6153a61",
     "fichas.txt": "68c47f812c9bdc2a4ec2c434e01f87607406f79ffde2ee3a2e8129b1141e58cb",
     "escuta_forte.txt": "e807d8f244a19f6bf06477b9a4a29682a2c94f083e61a38011f865bc4bb1f90e",
-    "letra_por_voz.py": "62ffade3af5ebe7c00ac4c93a7d9194df46ea0e410f775b08f46fb058e962c85",
+    "letra_por_voz.py": "0ecbcdbc3e80b406ffc32f8fabe60b838e0bbf8e3e32b9e97c1082249b16b85b",
     "letra_por_voz.txt": "dec9e779254b0bdc146aaa839426d485e1d9ca4ac031e5a311cb01e268f32f95"
   },
   "depois": [],
-  "notas": "3.1.27: testes de sabotagem só estragam linhas que o reconhecimento ouviu (Killing: trecho sem nenhuma palavra ouvida tornava o teste impossível); conferência pega linha trocada (outra linha ouvida no lugar); recusas da conferência antiga voltam a valer uma vez."
+  "notas": "3.1.28: letra_por_voz destrava música cujo motor deixou letra.ass pela metade na falha (Sweet '69): guarda o arquivo à parte e retoma a produção, uma vez por letra."
 }
