@@ -788,6 +788,35 @@ class ConferenciaV32(unittest.TestCase):
         self.assertEqual(V.avaliar(ls, pal)["status"], "reprovada")
 
 
+class LetraPorVoz(unittest.TestCase):
+    """3.1.26: letra com tempos de outra versão (mais longa) posicionada pela voz ouvida."""
+    def test_versao_mais_curta(self):
+        import letra_por_voz as P, random
+        random.seed(3)
+        lin = [(26.5 + 6.5 * i, "linha%d palavra%d cantando%d verso%d" % (i, i, i, i)) for i in range(30)]
+        lrc = "\n".join("%s %s" % (P.fmt(t), x) for t, x in lin) + "\n[03:45.63]\n"
+        pal = []
+        for t, x in lin:
+            real = t - 8.0
+            if real > 200:
+                continue
+            for k, w in enumerate(x.split()):
+                if random.random() < 0.25:
+                    continue
+                pal.append((real + 0.35 * k + 0.15, real + 0.35 * k + 0.4, " " + w))
+        novo, info = P.posicionar(lrc, 212.3, pal)
+        self.assertIsNotNone(novo, info)
+        primeira = P.ler_lrc(novo)[0][0]
+        self.assertAlmostEqual(primeira, 18.65, delta=0.3)
+        self.assertTrue(all(t < 212.3 for t, _ in P.ler_lrc(novo)))
+
+    def test_pouca_voz_nao_aplica(self):
+        import letra_por_voz as P
+        lrc = "\n".join("%s linha%d verso%d final%d" % (P.fmt(10 + 5 * i), i, i, i) for i in range(10)) + "\n"
+        novo, info = P.posicionar(lrc, 120, [(12.0, 12.3, " linha0"), (12.4, 12.6, " verso0")])
+        self.assertIsNone(novo); self.assertIn("erro", info)
+
+
 class LetraEmUso(unittest.TestCase):
     def test_candidatas_partem_do_ass_e_nao_do_lrc_antigo(self):
         import auto_sync as A

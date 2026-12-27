@@ -103,6 +103,12 @@ def main():
     ap.add_argument("--ffmpeg", default="ffmpeg")
     a = ap.parse_args()
     lab = os.path.abspath(a.lab)
+    try:   # 3.1.26: letra de outra versão posicionada pela voz (letra_por_voz.txt)
+        import letra_por_voz
+        for m in letra_por_voz.processar(lab, a.ffmpeg):
+            print("[letra_por_voz] " + m, flush=True)
+    except Exception as e:
+        print("[letra_por_voz] erro: %r" % e, flush=True)
     itens = listados(lab)
     if not itens:
         return
