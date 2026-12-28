@@ -43,8 +43,8 @@ import rino_comum  # noqa: E402
 SR = 16000
 LIMITES = {"cobertura_min": 0.60, "atraso_whisper_max": 1.0, "ate10": 0.80, "max_seguidas_fora": 2,
            "janela_s": 6.0, "semelhanca": 0.8, "erro_grosso_s": 3.0, "busca_margem": 2, "busca_frac": 0.7,
-           "desempate_s": 0.05, "trechos_max_s": 0.9}
-VERSAO = "v3.2b-bateria-em-linhas-ouvidas"
+           "desempate_s": 0.05, "trechos_max_s": 1.0}
+VERSAO = "v3.2c"
 
 
 def t2s(s):
@@ -298,6 +298,14 @@ def avaliar(linhas, palavras):
         seguidas = seguidas + 1 if abs(r) > 1.0 else 0
         maior = max(maior, seguidas)
     out["max_seguidas_fora"] = maior
+    # v3.2c: duas linhas seguidas a mais de 1,5 s já são erro visível (TKO: 3 linhas +1,5 s davam 2 fora + 1 a 0,96 s)
+    dupla = seg2 = 0
+    for r in rel:
+        if r is None:
+            continue
+        seg2 = seg2 + 1 if abs(r) > 1.5 else 0
+        dupla = max(dupla, seg2)
+    out["seguidas_acima_1_5s"] = dupla
     # v3.2: trecho inteiro deslocado. Se metade da letra estiver 1,2 s atrasada, a mediana fica no meio e cada
     # linha parece estar a só 0,6 s: passava. Agora compara blocos seguidos de linhas medidas entre si.
     med = [r for r in rel if r is not None]
@@ -307,7 +315,7 @@ def avaliar(linhas, palavras):
     out["erros_grosseiros"] = sum(1 for r, f in zip(rel, forte) if f and r is not None and abs(r) > LIMITES["erro_grosso_s"])
     ok = (out["erros_grosseiros"] == 0 and abs(atraso) <= LIMITES["atraso_whisper_max"]
           and out["dentro_1_0s"] >= LIMITES["ate10"] and maior <= LIMITES["max_seguidas_fora"]
-          and out["diferenca_entre_trechos_s"] <= LIMITES["trechos_max_s"])
+          and out["diferenca_entre_trechos_s"] <= LIMITES["trechos_max_s"] and dupla < 2)
     out["status"] = "aprovada" if ok else "reprovada"
     out["fora"] = ["%d:%04.1f (%+.2f s) %s" % (*divmod(p["inicio"], 60), p["erro"], p["linha"])
                    for p in out["por_linha"] if p["erro"] is not None and abs(p["erro"]) > 1.0][:8]

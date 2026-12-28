@@ -1,8 +1,8 @@
 {
-  "versao": "3.1.28",
+  "versao": "3.1.29",
   "arquivos": {
     "auto_incluir.txt": "3622fc7978895144c6d584f7b8306dbeaac7df7f0f4868fa8f3970303d931fab",
-    "auto_sync.py": "98a6e4be89c47776a10902cb3d57c23e01718d1a21a0a492c87fe842b97915d9",
+    "auto_sync.py": "056b9bba7002cbec582bccd3f07ca46aa9230b0ffa155c554570332f23bf9def",
     "conferir_lab.py": "13179203ca67771c4d0b43658de863e7117c5c3d9fb48ff51ca210bd9c54fa01",
     "padrao_lab.py": "682c657a24a4687e555285a08e8ca5f0724e96ed38161b6b6a17682e78f80f1f",
     "patch_artes.py": "ae5883abc6eb1b73c2950967849afd3e7445c9b87094ffcdabea15bef6630f5a",
@@ -11,7 +11,7 @@
     "rino_comum.py": "a727b05c563cd9979f80173e94072b374e6865f07783d95fe58058ad8b1e3fb4",
     "testes_estavel.py": "aa6846665f700ea71c3efc9f21481e42a8368d6f9735d6109eeabffb7415622e",
     "trocar_vigia.py": "92dd1e0b6279b467dcff8cc2229ced91ddcf52ee7b84d759f248416a246315aa",
-    "validar_sync_asr.py": "6ddeb36d383bc02a60d5437a3187d3af6b8e88961f398ca17ef59553158faebf",
+    "validar_sync_asr.py": "0fa818a18aad2af19fe85ffd9c4b432033cd0957d29095a49c50ee4f93f359a9",
     "vigia.py": "888f04a40b533a2aab84e5f3f150591e0e25697397b50b45aed28724fb21ac4e",
     "alinhador.py": "8f0c3a73f5453240cc07bf3d42216a5dc3730373a74dc2c1129880b5f40dd805",
     "alinhador_lab.py": "47b855df136572edfcc8309d4f90ad730da77c05d6276663a7674dd9e39dbd22",
@@ -23,5 +23,5 @@
     "letra_por_voz.txt": "dec9e779254b0bdc146aaa839426d485e1d9ca4ac031e5a311cb01e268f32f95"
   },
   "depois": [],
-  "notas": "3.1.28: letra_por_voz destrava música cujo motor deixou letra.ass pela metade na falha (Sweet '69): guarda o arquivo à parte e retoma a produção, uma vez por letra."
+  "notas": "3.1.29: conferência v3.2c: duas linhas seguidas a mais de 1,5 s reprovam (o teste de sabotagem de 3 linhas na TKO passava); diferença entre trechos até 1,0 s; autocorreção mede de novo as paradas."
 }

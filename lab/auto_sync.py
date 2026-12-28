@@ -270,7 +270,7 @@ def aplicar(job, lrc):
         return json.loads(r.read().decode("utf-8") or "{}")
 
 
-REGRAS = 7   # 7 = bateria só em linhas ouvidas + "outra linha ouvida" (3.1.27); 6 = letra atual medida com os tempos do letra.ass (3.1.25); 5 = conferência v3.2 sem palavras inventadas + 20 testes de sabotagem (3.1.24); 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
+REGRAS = 8   # 8 = conferência v3.2c (2 linhas seguidas > 1,5 s reprovam; trechos até 1,0 s) (3.1.29); 7 = bateria só em linhas ouvidas + "outra linha ouvida" (3.1.27); 6 = letra atual medida com os tempos do letra.ass (3.1.25); 5 = conferência v3.2 sem palavras inventadas + 20 testes de sabotagem (3.1.24); 4 = candidatas partem do letra.ass (3.1.23); 2 = reposicionados pela voz (3.1.14); 3 = pelo alinhador forçado e deslocamentos das escutas novas (3.1.21)
 
 
 def h(t):
